@@ -44,7 +44,7 @@ export interface JimengGenerateResult {
 export class JimengService {
     private endpoint: string;
 
-    constructor(endpoint = 'http://localhost:3000') {
+    constructor(endpoint = 'http://localhost:3456') {
         this.endpoint = endpoint;
     }
 
@@ -177,7 +177,7 @@ export class JimengService {
         const payload = {
             prompt: promptWithRefs,
             materials: Object.keys(materials).length > 0 ? materials : undefined,
-            model: request.model || '图片5.0',
+            model: request.model || '图片 4.1',
             image_count: request.image_count || 1,
             aspect_ratio: request.aspect_ratio || '16:9',
         };

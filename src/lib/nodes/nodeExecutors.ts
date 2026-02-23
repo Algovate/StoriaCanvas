@@ -84,7 +84,7 @@ export async function executeImageGen(
         const result = await jimeng.generateImage({
             prompt,
             image: item.inputImageUrl || undefined,
-            model: item.modelName || '图片5.0',
+            model: item.modelName || '图片 4.1',
             aspect_ratio: jimengAspectRatio,
             image_count: item.imageBatchCount || 1,
         });
