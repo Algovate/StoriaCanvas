@@ -61,6 +61,13 @@ export type ImageGenModel = '图片 4.5' | '图片 4.1' | '图片 4.0' | '图片
 export type VideoGenModel = 'seedance-2.0' | 'seedance-2.0-fast' | 'seedance-1.5-pro';
 
 export type VideoGenQuality = '480p' | '720p' | '1080p';
+export type AspectFitAxis = 'auto' | 'x' | 'y';
+
+export const MODEL_PROVIDER_CATEGORIES = [
+  { id: 'jimeng', label: '即梦' },
+  { id: 'volcengine', label: '火山' }
+];
+
 export type BatchCount = 1 | 2 | 3 | 4;
 export type ImageSizeMode = 'auto-2k' | '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '3:2' | '2:3' | '5:4' | '4:5' | '21:9';
 export const IMAGE_SIZE_OPTIONS = ['auto-2k', '1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '5:4', '4:5', '21:9'] as const;

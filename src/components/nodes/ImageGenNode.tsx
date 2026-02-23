@@ -10,6 +10,7 @@ import {
   IMAGE_MODEL_OPTIONS,
   IMAGE_SIZE_MAP,
   ASPECT_RATIOS,
+  MODEL_PROVIDER_CATEGORIES,
   ModelOption,
   DEFAULT_IMAGE_MODEL,
   ImageSizeMode,
@@ -454,7 +455,8 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
               value={selectedModel.model}
               label={selectedModel.label}
-              options={IMAGE_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label }))}
+              categories={MODEL_PROVIDER_CATEGORIES}
+              options={IMAGE_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label, categoryId: opt.provider }))}
               onChange={v => {
                 const found = IMAGE_MODEL_OPTIONS.find(o => o.model === v);
                 if (found) {

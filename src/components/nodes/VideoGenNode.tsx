@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
-import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenQuality, ModelOption, DEFAULT_VIDEO_MODEL } from './nodePresets';
+import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenQuality, ModelOption, DEFAULT_VIDEO_MODEL, MODEL_PROVIDER_CATEGORIES } from './nodePresets';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
@@ -197,7 +197,8 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
               icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
               value={localModel.model}
               label={localModel.label}
-              options={VIDEO_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label }))}
+              categories={MODEL_PROVIDER_CATEGORIES}
+              options={VIDEO_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label, categoryId: opt.provider }))}
               onChange={v => {
                 const found = VIDEO_MODEL_OPTIONS.find(o => o.model === v);
                 if (found) setLocalModel(found);
