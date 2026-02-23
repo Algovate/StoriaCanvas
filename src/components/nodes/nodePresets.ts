@@ -5,14 +5,64 @@ export const CREATIVE_PROMPTS = [
   '风暴云团',
 ];
 
-export type ImageSizeMode = 'auto-2k' | '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '3:2' | '2:3' | '5:4' | '4:5' | '21:9';
+// ---------------------------------------------------------------------------
+// Provider / Model types
+// ---------------------------------------------------------------------------
+
+/** Which backend service handles the generation */
+export type ModelProvider = 'jimeng' | 'volcengine';
+
+/** Serializable reference to a specific model on a specific provider */
+export interface ModelRef {
+  provider: ModelProvider;
+  model: string;
+}
+
+/** A selectable model option shown in the UI */
+export interface ModelOption extends ModelRef {
+  label: string;
+  desc?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Image model options
+// ---------------------------------------------------------------------------
+
+export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
+  { provider: 'jimeng', model: '图片 4.5', label: '图片 4.5' },
+  { provider: 'jimeng', model: '图片 4.1', label: '图片 4.1' },
+  { provider: 'jimeng', model: '图片 4.0', label: '图片 4.0' },
+  { provider: 'jimeng', model: '图片 3.1', label: '图片 3.1' },
+  { provider: 'jimeng', model: '图片 3.0', label: '图片 3.0' },
+  { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
+];
+
+export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'jimeng', model: '图片 4.1', label: '图片 4.1' };
+
+// ---------------------------------------------------------------------------
+// Video model options
+// ---------------------------------------------------------------------------
+
+export const VIDEO_MODEL_OPTIONS: ModelOption[] = [
+  { provider: 'jimeng', model: 'seedance_2.0', label: 'Seedance 2.0' },
+  { provider: 'jimeng', model: 'seedance_2.0_fast', label: 'Seedance 2.0 Fast' },
+  { provider: 'jimeng', model: 'seedance_1.5_pro', label: 'Seedance 1.5 Pro' },
+];
+
+export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'jimeng', model: 'seedance_2.0', label: 'Seedance 2.0' };
+
+// ---------------------------------------------------------------------------
+// Legacy string types (deprecated – kept for gradual migration only)
+// ---------------------------------------------------------------------------
+
+/** @deprecated Use ModelRef instead */
 export type ImageGenModel = '图片 4.5' | '图片 4.1' | '图片 4.0' | '图片 3.1' | '图片 3.0';
+/** @deprecated Use ModelRef instead */
 export type VideoGenModel = 'seedance-2.0' | 'seedance-2.0-fast' | 'seedance-1.5-pro';
+
 export type VideoGenQuality = '480p' | '720p' | '1080p';
 export type BatchCount = 1 | 2 | 3 | 4;
-
-export const IMAGE_MODEL_OPTIONS = ['图片 4.5', '图片 4.1', '图片 4.0', '图片 3.1', '图片 3.0'] as const;
-export const VIDEO_MODEL_OPTIONS = ['seedance-2.0', 'seedance-2.0-fast', 'seedance-1.5-pro'] as const;
+export type ImageSizeMode = 'auto-2k' | '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '3:2' | '2:3' | '5:4' | '4:5' | '21:9';
 export const IMAGE_SIZE_OPTIONS = ['auto-2k', '1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '5:4', '4:5', '21:9'] as const;
 
 export const ASPECT_RATIOS = [

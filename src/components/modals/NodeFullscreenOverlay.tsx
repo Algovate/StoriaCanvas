@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CanvasItem } from '@/types';
 import { normalizeTableData } from '@/lib/utils/tableData';
 import { StoryboardNode } from '@/components/nodes/StoryboardNode';
-import { VideoGenQuality } from '@/components/nodes/nodePresets';
+import { VideoGenQuality, DEFAULT_VIDEO_MODEL } from '@/components/nodes/nodePresets';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { optimizeTextPrompt } from '@/lib/utils/textUtils';
 import { useNodeGeneration } from '@/hooks/node-logic/useNodeGeneration';
@@ -201,7 +201,7 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
       prompt,
       duration: videoDurationDraft,
       quality: videoQualityDraft,
-      model: 'seedance-2.0',
+      modelOption: DEFAULT_VIDEO_MODEL,
     });
   }, [
     isVideoGen,

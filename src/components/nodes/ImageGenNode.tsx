@@ -10,7 +10,8 @@ import {
   IMAGE_MODEL_OPTIONS,
   IMAGE_SIZE_MAP,
   ASPECT_RATIOS,
-  ImageGenModel,
+  ModelOption,
+  DEFAULT_IMAGE_MODEL,
   ImageSizeMode,
   BatchCount,
   extractImageUrlsFromResponse,
@@ -56,7 +57,8 @@ interface ImageGenNodeProps {
     width?: number;
     height?: number;
     imageAspectLockAxis?: AspectFitAxis;
-    modelName?: ImageGenModel | string;
+    modelProvider?: 'jimeng' | 'volcengine';
+    modelId?: string;
   }) => void;
   onOpenSettings?: () => void;
   onSplitToDisplay?: () => void;
@@ -86,7 +88,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   const [localPrompt, setLocalPrompt] = useState(prompt);
   const [negativePrompt, setNegativePrompt] = useState('');
   const [sizeMode, setSizeMode] = useState<ImageSizeMode>('auto-2k');
-  const [modelName, setModelName] = useState<ImageGenModel>('图片 4.1');
+  const [selectedModel, setSelectedModel] = useState<ModelOption>(DEFAULT_IMAGE_MODEL as ModelOption);
   const [useLensCombo, setUseLensCombo] = useState(false);
   const [localBatchCount, setLocalBatchCount] = useState<BatchCount>(batchCount);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -261,7 +263,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
         prompt: requestPrompt,
         image: base64Image,
         image_count: localBatchCount,
-        model: modelName,
+        model: selectedModel.model,
         aspect_ratio: jimengAspectRatio,
       });
 
@@ -277,7 +279,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               prompt: requestPrompt,
               image: base64Image,
               image_count: 1,
-              model: modelName,
+              model: selectedModel.model,
               aspect_ratio: jimengAspectRatio,
             }).catch(() => null)
           )
@@ -450,9 +452,16 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               chipClassName="image-gen-chip"
               itemClassName="image-gen-model-item"
               icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
-              value={modelName}
-              options={IMAGE_MODEL_OPTIONS.map(v => ({ value: v, label: v }))}
-              onChange={v => { setModelName(v as ImageGenModel); onImageUpdate?.({ modelName: v as ImageGenModel }); }}
+              value={selectedModel.model}
+              label={selectedModel.label}
+              options={IMAGE_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label }))}
+              onChange={v => {
+                const found = IMAGE_MODEL_OPTIONS.find(o => o.model === v);
+                if (found) {
+                  setSelectedModel(found);
+                  onImageUpdate?.({ modelProvider: found.provider, modelId: found.model });
+                }
+              }}
               title="模型"
               isOpen={openMenu === 'model'}
               onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}

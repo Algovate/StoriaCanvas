@@ -121,6 +121,11 @@ export interface ImageGenItem extends BaseCanvasItem {
   imageUrls?: string[];
   imageActiveIndex?: number;
   imageCollapsed?: boolean;
+  /** Provider identifier – drives service routing in nodeExecutors */
+  modelProvider?: 'jimeng' | 'volcengine';
+  /** API model string as sent to the provider */
+  modelId?: string;
+  /** @deprecated Use modelProvider + modelId instead. Kept for backward compatibility with saved canvas data. */
   modelName?: string;
 }
 
@@ -141,7 +146,12 @@ export interface VideoGenItem extends BaseCanvasItem {
   inputImages?: Array<{ id: string; url: string }>; // unified image inputs
   inputVideoUrl?: string; // video-to-video
   inputAudioUrl?: string; // audio-reactive
-  modelName?: string; // e.g. 'seedance-2.0', 'seedance-2.0-fast', 'seedance-1.5-pro'
+  /** Provider identifier – drives service routing in nodeExecutors */
+  modelProvider?: 'jimeng' | 'volcengine';
+  /** API model string as sent to the provider */
+  modelId?: string;
+  /** @deprecated Use modelProvider + modelId instead. Kept for backward compatibility with saved canvas data. */
+  modelName?: string;
 }
 
 export interface TextGenItem extends BaseCanvasItem {

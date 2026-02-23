@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
-import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenModel, VideoGenQuality } from './nodePresets';
+import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenQuality, ModelOption, DEFAULT_VIDEO_MODEL } from './nodePresets';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
@@ -14,7 +14,8 @@ export interface VideoGenerateEvent {
   prompt: string;
   duration: number;
   quality: VideoGenQuality;
-  model: VideoGenModel;
+  /** The selected model option (provider + model + label) */
+  modelOption: ModelOption;
   referenceType?: VideoReferenceType;
 }
 
@@ -68,7 +69,7 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   const [localPrompt, setLocalPrompt] = useState(prompt);
   const [localDuration, setLocalDuration] = useState(duration);
   const [localQuality, setLocalQuality] = useState<VideoGenQuality>(quality);
-  const [localModel, setLocalModel] = useState<VideoGenModel>('seedance-2.0');
+  const [localModel, setLocalModel] = useState<ModelOption>(DEFAULT_VIDEO_MODEL as ModelOption);
   const [localRefType, setLocalRefType] = useState<VideoReferenceType>('first_last_frame');
   const [openMenu, setOpenMenu] = useState<'model' | 'reftype' | 'duration' | 'quality' | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -95,7 +96,7 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
         prompt: localPrompt.trim(),
         duration: localDuration,
         quality: localQuality,
-        model: localModel,
+        modelOption: localModel,
         referenceType: isImageToVideo ? localRefType : undefined,
       });
     }
@@ -194,9 +195,13 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
               chipClassName="video-gen-chip"
               itemClassName="video-gen-model-item"
               icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
-              value={localModel}
-              options={VIDEO_MODEL_OPTIONS.map(v => ({ value: v, label: v }))}
-              onChange={v => setLocalModel(v as VideoGenModel)}
+              value={localModel.model}
+              label={localModel.label}
+              options={VIDEO_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label }))}
+              onChange={v => {
+                const found = VIDEO_MODEL_OPTIONS.find(o => o.model === v);
+                if (found) setLocalModel(found);
+              }}
               title="模型"
               isOpen={openMenu === 'model'}
               onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}

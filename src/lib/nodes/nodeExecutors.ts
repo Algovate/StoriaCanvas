@@ -50,6 +50,42 @@ export async function executeTextGen(
 }
 
 // ---------------------------------------------------------------------------
+// Model resolution helpers
+// ---------------------------------------------------------------------------
+
+type ModelProvider = 'jimeng' | 'volcengine';
+
+interface ResolvedModel {
+    provider: ModelProvider;
+    model: string;
+}
+
+/**
+ * Resolves the provider and model string from a canvas item.
+ * Prefers the new `modelProvider` + `modelId` fields, but falls back
+ * to inferring from the legacy `modelName` string for old saved data.
+ */
+function resolveImageModel(item: ImageGenItem): ResolvedModel {
+    if (item.modelProvider && item.modelId) {
+        return { provider: item.modelProvider, model: item.modelId };
+    }
+    // Legacy fallback: infer provider from modelName
+    if (item.modelName === 'Seedream 4.5') {
+        return { provider: 'volcengine', model: 'doubao-seedream-4-5-251128' };
+    }
+    return { provider: 'jimeng', model: item.modelName || '图片 4.1' };
+}
+
+function resolveVideoModel(item: VideoGenItem): ResolvedModel {
+    if (item.modelProvider && item.modelId) {
+        return { provider: item.modelProvider, model: item.modelId };
+    }
+    // Legacy fallback: map dash-style names to underscore API names
+    const legacyModel = (item.modelName || 'seedance_2.0').replace(/-/g, '_');
+    return { provider: 'jimeng', model: legacyModel };
+}
+
+// ---------------------------------------------------------------------------
 // Image
 // ---------------------------------------------------------------------------
 
@@ -68,23 +104,23 @@ export async function executeImageGen(
 
     let imageUrls: string[] = [];
 
-    // Dispatch to correct service based on model
-    if (item.modelName === 'Seedream 4.5') {
+    const { provider, model } = resolveImageModel(item);
+
+    if (provider === 'volcengine') {
         const seedream = getSeedream();
         if (!seedream) throw new Error('API Key 未配置或对应服务未初始化');
         const apiResult: any = await seedream.generateImage({
             prompt,
             image: item.inputImageUrl || undefined,
-            // mapping batch count or dimensions is handled by user config in SeedreamService internally
-            // we omit invalid TS fields `model` and `n` for `SeedreamRequest`
         });
         imageUrls = extractImageUrlsFromResponse(apiResult);
     } else {
+        // provider === 'jimeng'
         const jimeng = getOrInitJimeng();
         const result = await jimeng.generateImage({
             prompt,
             image: item.inputImageUrl || undefined,
-            model: item.modelName || '图片 4.1',
+            model,
             aspect_ratio: jimengAspectRatio,
             image_count: item.imageBatchCount || 1,
         });
@@ -136,9 +172,7 @@ export async function executeVideoGen(
     }, 1200);
 
     try {
-        const jimeng = getOrInitJimeng();
-        // Map UI model name (dashes) to API model name (underscores)
-        const modelName = (item.modelName || 'seedance_2.0').replace(/-/g, '_');
+        const { model } = resolveVideoModel(item);
 
         // Compute reference_type from materials
         const hasMaterials = !!(item.videoFirstFrameUrl || item.inputImageUrl ||
@@ -155,13 +189,14 @@ export async function executeVideoGen(
             }
         }
 
+        const jimeng = getOrInitJimeng();
         const result = await jimeng.generateVideo({
             prompt,
             firstFrameUrl: item.videoFirstFrameUrl || item.inputImageUrl,
             lastFrameUrl: item.videoLastFrameUrl,
             referenceImageUrls: item.videoReferenceImageUrls?.length ? item.videoReferenceImageUrls : undefined,
             duration: item.duration || 5,
-            model: modelName,
+            model,
             reference_type: referenceType,
             aspect_ratio: '16:9',
         });

@@ -94,6 +94,9 @@ export const useNodeGeneration = (
             prompt: event.prompt,
             duration: event.duration,
             videoQuality: event.quality,
+            // Persist the selected model so Run Group (nodeExecutors) also picks it up
+            modelProvider: event.modelOption.provider,
+            modelId: event.modelOption.model,
         });
 
         markGenerating();
@@ -136,7 +139,7 @@ export const useNodeGeneration = (
                 }
             }
 
-            const modelApiName = (event.model || 'seedance-2.0').replace(/-/g, '_');
+            const modelApiName = event.modelOption.model;
 
             const result = await jimeng.generateVideo({
                 prompt: event.prompt,
