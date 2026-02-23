@@ -16,7 +16,6 @@ export interface JimengGenerateVideoRequest {
 export interface JimengGenerateImageRequest {
     prompt: string;
     image?: string; // Reference image
-    image_count?: number;
     model?: string;
     aspect_ratio?: string;
 }
@@ -178,7 +177,6 @@ export class JimengService {
             prompt: promptWithRefs,
             materials: Object.keys(materials).length > 0 ? materials : undefined,
             model: request.model || '图片 4.1',
-            image_count: request.image_count || 1,
             aspect_ratio: request.aspect_ratio || '16:9',
         };
 

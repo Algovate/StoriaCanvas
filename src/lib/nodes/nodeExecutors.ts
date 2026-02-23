@@ -122,7 +122,6 @@ export async function executeImageGen(
             image: item.inputImageUrl || undefined,
             model,
             aspect_ratio: jimengAspectRatio,
-            image_count: item.imageBatchCount || 1,
         });
         imageUrls = result.imageUrls || [];
     }

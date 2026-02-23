@@ -259,50 +259,23 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
 
       const jimengAspectRatio = sizeMode === 'auto-2k' ? '1:1' : sizeMode;
 
-      // 调用 API 生成图像
       const result = await jimeng.generateImage({
         prompt: requestPrompt,
         image: base64Image,
-        image_count: localBatchCount,
         model: selectedModel.model,
         aspect_ratio: jimengAspectRatio,
       });
 
-      let imageUrls = result.imageUrls || [];
-
-      // Some providers/models may ignore n>1 and return only one image.
-      // Fallback: top up to requested count via additional single-image requests.
-      if (imageUrls.length < localBatchCount) {
-        const missing = localBatchCount - imageUrls.length;
-        const extraResults = await Promise.all(
-          Array.from({ length: missing }, () =>
-            jimeng.generateImage({
-              prompt: requestPrompt,
-              image: base64Image,
-              image_count: 1,
-              model: selectedModel.model,
-              aspect_ratio: jimengAspectRatio,
-            }).catch(() => null)
-          )
-        );
-        const extraUrls = extraResults.flatMap((entry) =>
-          entry && entry.imageUrls ? entry.imageUrls : []
-        );
-        imageUrls = [...imageUrls, ...extraUrls].slice(0, localBatchCount);
-      }
-
-      // Ensure UI count matches selected batch count even if provider keeps returning identical URLs
-      // or intermittently fails to return enough images.
-      if (imageUrls.length > 0 && imageUrls.length < localBatchCount) {
-        const first = imageUrls[0];
-        while (imageUrls.length < localBatchCount) {
-          imageUrls.push(first);
-        }
-      }
+      const imageUrls = result.imageUrls || [];
 
       const imageUrl = imageUrls[0];
       if (imageUrl) {
-        onGenerate({ phase: 'success', imageUrl, imageUrls, batchCount: localBatchCount });
+        onGenerate({
+          phase: 'success',
+          imageUrl,
+          imageUrls,
+          batchCount: Math.min(4, imageUrls.length) as BatchCount,
+        });
       } else {
         console.error('API Response:', result);
         throw new Error('无法解析 API 响应');
@@ -526,20 +499,22 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               )}
             </div>
 
-            {/* Batch count */}
-            <NodeDropdown
-              chipClassName="image-gen-chip image-gen-chip-count"
-              itemClassName="image-gen-model-item"
-              value={localBatchCount}
-              label={`${localBatchCount}x`}
-              options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
-              onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
-              title="批量数量"
-              isOpen={openMenu === 'batch'}
-              onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
-              onClose={() => setOpenMenu(null)}
-              wrapperClassName="image-gen-settings-trigger"
-            />
+            {/* Batch count — jimeng always returns 4 images, so hide for jimeng */}
+            {selectedModel.provider !== 'jimeng' && (
+              <NodeDropdown
+                chipClassName="image-gen-chip image-gen-chip-count"
+                itemClassName="image-gen-model-item"
+                value={localBatchCount}
+                label={`${localBatchCount}x`}
+                options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
+                onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
+                title="批量数量"
+                isOpen={openMenu === 'batch'}
+                onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
+                onClose={() => setOpenMenu(null)}
+                wrapperClassName="image-gen-settings-trigger"
+              />
+            )}
 
             <button
               className={`image-gen-chip ${useLensCombo ? 'active' : ''}`}
