@@ -1,0 +1,51 @@
+.floating-chat-btn {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-round);
+    background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    transition: all 0.2s ease;
+    z-index: 1000;
+    color: white;
+}
+
+.floating-chat-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.5);
+    background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%);
+}
+
+.floating-chat-btn:active {
+    transform: translateY(0);
+}
+
+.floating-chat-btn-tooltip {
+    position: absolute;
+    right: 72px;
+    /* Position to the left of the button */
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: white;
+    color: #1F2937;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.floating-chat-btn:hover .floating-chat-btn-tooltip {
+    opacity: 1;
+}

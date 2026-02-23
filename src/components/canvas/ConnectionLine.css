@@ -1,0 +1,65 @@
+.connection-line {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.connection-line:hover {
+  opacity: 0.8;
+}
+
+.connection-line.selected .connection-path {
+  stroke-width: 3;
+}
+
+.connection-line.animated .connection-path {
+  stroke-dasharray: 10, 5;
+  animation: dashFlow 1s linear infinite;
+}
+
+.connection-line.highlighted .connection-path {
+  filter: drop-shadow(0 0 6px rgba(74, 158, 255, 0.85));
+  animation: connectionPulse 0.35s ease-in-out 2;
+}
+
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 15;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes connectionPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.connection-path {
+  transition: stroke-width 0.15s ease, stroke 0.15s ease;
+}
+
+.connection-glow {
+  filter: blur(4px);
+}
+
+.connection-label {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  pointer-events: none;
+}
+
+.port-point {
+  transition: r 0.15s ease;
+}
+
+.connection-line:hover .port-point {
+  r: 7;
+}
+
+.connection-preview {
+  pointer-events: none;
+}

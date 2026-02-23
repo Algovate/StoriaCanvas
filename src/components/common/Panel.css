@@ -1,0 +1,75 @@
+/* Shared Panel Styles */
+
+.storia-panel-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 350;
+    background: rgba(2, 6, 23, 0.55);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding: 14px 14px 14px 94px;
+}
+
+.storia-panel {
+    width: min(980px, calc(100vw - 118px));
+    max-height: calc(100vh - 28px);
+    border-radius: 20px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: linear-gradient(160deg, rgba(26, 30, 42, 0.97), rgba(17, 19, 27, 0.98));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.storia-panel.fullscreen {
+    width: calc(100vw - 118px);
+    max-height: calc(100vh - 28px);
+}
+
+.storia-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+    background: transparent;
+    margin-top: 14px;
+}
+
+.storia-panel-header-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.storia-panel-fullscreen-toggle {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: rgba(226, 232, 240, 0.7);
+    padding: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 6px;
+}
+
+.storia-panel-fullscreen-toggle:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+}
+
+@media (max-width: 960px) {
+    .storia-panel-overlay {
+        padding: 10px;
+    }
+
+    .storia-panel {
+        width: 100%;
+        max-height: calc(100vh - 20px);
+    }
+}

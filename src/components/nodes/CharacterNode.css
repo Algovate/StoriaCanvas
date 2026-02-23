@@ -1,0 +1,152 @@
+.character-node {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #020617;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    position: relative;
+    /* Context for absolute overlay */
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.character-node.selected {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+}
+
+.character-node-image {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+}
+
+.character-node-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Fill the node, might crop if aspect ratio is off, but looks best for posters */
+    /* If user insists on FULL viz without crop, use 'contain', but that leaves empty space. 
+       'cover' is standard for "card" look. User said "dimensions based on character image", 
+       implies they want image to match node ratio. 
+       Since we don't auto-resize node yet, 'contain' + dark bg is safest for "complete display". 
+       Let's stick to 'contain' if they really want "complete display". 
+       Actually, "reference dimensions" means node size should match image. 
+       Since we can't resize node dynamically yet, let's use 'contain' to ensure safety. */
+    object-fit: contain;
+    background: #020617;
+}
+
+.character-node-image-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    color: #fbbf24;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+}
+
+.character-node-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.6) 70%, transparent 100%);
+    padding: 20px 12px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    /* Let clicks pass through to node selection if needed, though text might be selectable */
+}
+
+.character-node-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.character-node-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.character-node-role {
+    font-size: 10px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #e2e8f0;
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+}
+
+.character-node-description {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.4;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    /* Limit to 2 lines to not obscure too much image */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.character-node-tags {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.character-node-tag {
+    font-size: 10px;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+    backdrop-filter: blur(2px);
+}
+
+.character-node-info-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-round);
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+}
+
+.character-node:hover .character-node-info-toggle {
+    opacity: 1;
+}
+
+.character-node-info-toggle:hover {
+    background: rgba(0, 0, 0, 0.7);
+    color: var(--text-primary);
+}

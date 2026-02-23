@@ -1,0 +1,155 @@
+.group-toolbar {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(22, 24, 34, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  z-index: 520;
+}
+
+.group-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.group-toolbar-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(245, 247, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.group-toolbar-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.group-toolbar-layout-wrap {
+  position: relative;
+}
+
+.group-toolbar-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  min-width: 208px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(14, 16, 24, 0.96);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.group-toolbar-menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 247, 255, 0.9);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-toolbar-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+/* Running state */
+.group-toolbar-btn.running {
+  color: #f87171;
+  animation: group-btn-pulse 1.4s ease-in-out infinite;
+}
+
+.group-toolbar-btn.running:hover {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+@keyframes group-btn-pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.group-toolbar-progress {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(245, 247, 255, 0.7);
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.group-toolbar-color-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-round);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.group-toolbar-color-menu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px;
+  width: auto;
+  min-width: 0;
+}
+
+.group-toolbar-color-item {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-round);
+  padding: 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+}
+
+.group-toolbar-color-item:hover {
+  transform: scale(1.1);
+}
+
+.group-toolbar-color-item.active {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.group-toolbar-color-swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-round);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}

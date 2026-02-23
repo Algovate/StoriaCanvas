@@ -1,0 +1,202 @@
+
+
+.text-gen-node {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border-radius: var(--node-radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--node-text-primary);
+    position: relative;
+}
+
+.text-gen-preview-title {
+    text-align: center;
+    font-size: 12px;
+    color: var(--node-text-secondary);
+    letter-spacing: 0.03em;
+}
+
+.text-gen-preview-frame {
+    flex: 1;
+    min-height: 140px;
+    border-radius: var(--node-radius-lg);
+    border: var(--node-frame-border);
+    background: var(--node-frame-bg);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+}
+
+.text-gen-preview-content {
+    margin: 0;
+    padding: 12px;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #eef2ff;
+    white-space: pre-wrap;
+    box-sizing: border-box;
+}
+
+.text-gen-preview-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 13px;
+    background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.04), transparent 45%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+}
+
+.text-gen-composer {
+    background: var(--node-glass-bg);
+    border: var(--node-glass-border);
+    border-radius: var(--node-radius-xl);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.text-gen-composer-floating {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(520px, 74vw, 860px);
+    z-index: 260;
+    box-shadow: var(--node-glass-shadow);
+}
+
+.text-gen-composer-floating.below {
+    top: calc(100% + 18px);
+}
+
+.text-gen-composer-floating.above {
+    bottom: calc(100% + 18px);
+}
+
+.text-gen-prompt-wrap {
+    margin: 10px 12px;
+    position: relative;
+}
+
+.text-gen-prompt {
+    margin: 0;
+    border: 0;
+    outline: none;
+    min-height: 86px;
+    max-height: 160px;
+    resize: vertical;
+    width: 100%;
+    box-sizing: border-box;
+    padding-right: 48px;
+    background: transparent;
+    color: #eef2ff;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.text-gen-prompt::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.text-gen-prompt-opt-btn {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    border: var(--node-chip-border);
+    background: var(--node-chip-bg);
+    color: rgba(255, 255, 255, 0.85);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.16s ease;
+}
+
+.text-gen-prompt-opt-btn:hover:not(:disabled) {
+    background: var(--node-chip-bg-hover);
+    color: var(--text-primary);
+}
+
+.text-gen-prompt-opt-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.text-gen-prompt-opt-btn.loading {
+    cursor: wait;
+}
+
+.text-gen-controls-row {
+    margin: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.text-gen-chip {
+    border: var(--node-chip-border);
+    background: var(--node-chip-bg);
+    color: rgba(255, 255, 255, 0.86);
+    border-radius: var(--radius-pill);
+    height: 34px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.16s ease;
+}
+
+.text-gen-chip:hover:not(:disabled) {
+    background: var(--node-chip-bg-hover);
+}
+
+.text-gen-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.text-gen-send {
+    margin-left: auto;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.16s ease;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.text-gen-send:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.12);
+}
+
+.text-gen-send:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.text-gen-send.loading {
+    cursor: wait;
+}

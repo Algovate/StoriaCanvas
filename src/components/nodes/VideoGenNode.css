@@ -1,0 +1,316 @@
+
+
+.video-gen-node {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border-radius: var(--node-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--node-text-primary);
+  position: relative;
+}
+
+.video-gen-preview-title {
+  text-align: center;
+  font-size: 12px;
+  color: var(--node-text-secondary);
+  letter-spacing: 0.03em;
+}
+
+.video-gen-preview-frame {
+  flex: 1;
+  min-height: 140px;
+  border-radius: var(--node-radius-lg);
+  border: var(--node-frame-border);
+  background: var(--node-frame-bg);
+  overflow: hidden;
+  position: relative;
+}
+
+.video-gen-preview-empty {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.045), transparent 48%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+}
+
+.video-gen-preview-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.video-gen-preview-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(10px) saturate(0.8) brightness(0.8);
+  transform: scale(1.04);
+}
+
+
+
+.video-gen-composer {
+  background: var(--node-glass-bg);
+  border: var(--node-glass-border);
+  border-radius: var(--node-radius-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.video-gen-composer-floating {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(520px, 74vw, 860px);
+  z-index: 260;
+  box-shadow: var(--node-glass-shadow);
+}
+
+.video-gen-composer-floating.below {
+  top: calc(100% + 18px);
+}
+
+.video-gen-composer-floating.above {
+  bottom: calc(100% + 18px);
+}
+
+.video-gen-toolbar-row {
+  padding: 10px 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-gen-mini-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: var(--node-chip-border);
+  background: var(--node-chip-bg);
+  color: rgba(255, 255, 255, 0.75);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.video-gen-mini-btn:hover {
+  background: var(--node-chip-bg-hover);
+  color: var(--text-primary);
+}
+
+.video-gen-toolbar-divider {
+  width: 1px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+
+
+
+.video-gen-prompt-wrap {
+  margin: 10px 12px;
+  position: relative;
+}
+
+.video-gen-prompt {
+  margin: 0;
+  border: 0;
+  outline: none;
+  min-height: 86px;
+  max-height: 160px;
+  resize: vertical;
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 48px;
+  background: transparent;
+  color: #eef2ff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.video-gen-prompt::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.video-gen-prompt-opt-btn {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: var(--node-chip-border);
+  background: var(--node-chip-bg);
+  color: rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.video-gen-prompt-opt-btn:hover:not(:disabled) {
+  background: var(--node-chip-bg-hover);
+  color: var(--text-primary);
+}
+
+.video-gen-prompt-opt-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.video-gen-prompt-opt-btn.loading {
+  cursor: wait;
+}
+
+.video-gen-controls-row {
+  margin: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.video-gen-chip {
+  border: var(--node-chip-border);
+  background: var(--node-chip-bg);
+  color: rgba(255, 255, 255, 0.86);
+  border-radius: var(--radius-pill);
+  height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.video-gen-chip:hover {
+  background: var(--node-chip-bg-hover);
+}
+
+.video-gen-send {
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.video-gen-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 255, 255, 0.12);
+}
+
+.video-gen-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.video-gen-send.loading {
+  cursor: wait;
+}
+
+.video-gen-advanced-toggle {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 12px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.video-gen-advanced-toggle:hover {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.video-gen-advanced-panel {
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.video-gen-duration-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+  outline: none;
+}
+
+.video-gen-duration-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-round);
+  background: #fb7185;
+  border: none;
+}
+
+.video-gen-duration-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-round);
+  background: #fb7185;
+  border: none;
+}
+
+.video-gen-quick-row {
+  padding: 0 12px 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.video-gen-quick-chip {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.78);
+  border-radius: var(--radius-pill);
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.video-gen-quick-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}

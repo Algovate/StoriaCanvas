@@ -1,0 +1,247 @@
+.dock-toolbar {
+  position: fixed;
+  left: 14px;
+  top: 126px;
+  width: 58px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(30, 32, 39, 0.96), rgba(19, 21, 27, 0.96));
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 0 8px;
+  z-index: 180;
+}
+
+.dock-main-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-round);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(241, 245, 249, 0.95);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.dock-main-btn:hover {
+  transform: scale(1.03);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.dock-main-btn.open {
+  background: rgba(47, 52, 63, 0.95);
+  color: #f1f5f9;
+}
+
+.dock-main-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dock-icons {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.dock-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: rgba(241, 245, 249, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dock-icon-btn:hover {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-primary);
+}
+
+.dock-icon-btn.active {
+  background: rgba(96, 165, 250, 0.2);
+  color: #dbeafe;
+}
+
+.dock-icon-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.dock-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dock-divider {
+  width: 30px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.3);
+  margin-top: 1px;
+}
+
+.dock-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-round);
+  border: 1px solid rgba(241, 245, 249, 0.82);
+  background:
+    radial-gradient(circle at 34% 30%, #f0ed9f, #89a954 57%, #2f4b1f 100%);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.36);
+}
+
+/* Panel container */
+.dock-panel {
+  position: fixed;
+  left: 86px;
+  top: 120px;
+  width: 260px;
+  /* Reduced from min(500px...) */
+  border-radius: var(--radius-lg);
+  /* Reduced radius */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(160deg, rgba(34, 37, 48, 0.97), rgba(23, 25, 33, 0.97));
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  padding: 12px;
+  /* Reduced padding */
+  z-index: 181;
+}
+
+.dock-panel-title {
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.94);
+  margin-bottom: 8px;
+  /* Slightly reduced */
+}
+
+.dock-panel-subtitle {
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.56);
+  margin: 12px 0 6px;
+  /* Adjusted margins */
+}
+
+.dock-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* Reduced gap */
+}
+
+.dock-panel-item {
+  width: 100%;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  /* Reduced radius */
+  background: rgba(148, 163, 184, 0.05);
+  /* Slightly more transparent */
+  color: #eef2ff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  /* Reduced padding */
+  min-height: 48px;
+  /* Significantly reduced height */
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dock-panel-item:hover {
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.dock-panel-item.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dock-panel-item-icon {
+  width: 32px;
+  /* Reduced from 52px */
+  height: 32px;
+  /* Reduced from 52px */
+  border-radius: var(--radius-sm);
+  background: rgba(148, 163, 184, 0.12);
+  color: rgba(229, 231, 235, 0.88);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dock-panel-item-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dock-panel-item-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dock-panel-item-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-panel-item-label {
+  font-size: 14px;
+  /* Reduced from 16px */
+  font-weight: 500;
+  line-height: 1;
+  color: rgba(248, 250, 252, 0.96);
+}
+
+.dock-panel-item-desc {
+  font-size: 12px;
+  color: rgba(229, 231, 235, 0.58);
+  line-height: 1.2;
+}
+
+.dock-delete-btn {
+  position: fixed;
+  left: 16px;
+  bottom: 26px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  background: rgba(76, 17, 29, 0.9);
+  color: #fecdd3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 181;
+}
+
+.dock-delete-btn:hover {
+  background: rgba(104, 21, 42, 0.94);
+}
