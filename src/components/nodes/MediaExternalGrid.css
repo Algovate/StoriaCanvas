@@ -80,20 +80,7 @@
 .media-grid-4-compact {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-}
-
-.media-grid.compact {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
-}
-
-.media-grid.compact::-webkit-scrollbar {
-  width: 6px;
-}
-
-.media-grid.compact::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.34);
-  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
 .media-grid-item {
