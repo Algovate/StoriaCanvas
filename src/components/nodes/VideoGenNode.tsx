@@ -1,16 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
-import { cycleInList } from '@/lib/utils/cycle';
-import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenQuality } from './nodePresets';
+import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VideoGenModel, VideoGenQuality } from './nodePresets';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
+import { NodeDropdown } from './NodeDropdown';
+import './NodeDropdown.css';
+
+export type VideoReferenceType = 'omni' | 'first_last_frame' | 'smart_multi_frame' | 'subject';
 
 export interface VideoGenerateEvent {
   prompt: string;
   duration: number;
   quality: VideoGenQuality;
+  model: VideoGenModel;
+  referenceType?: VideoReferenceType;
 }
 
 import { GenerationStatus } from '../../types';
@@ -63,31 +68,21 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   const [localPrompt, setLocalPrompt] = useState(prompt);
   const [localDuration, setLocalDuration] = useState(duration);
   const [localQuality, setLocalQuality] = useState<VideoGenQuality>(quality);
+  const [localModel, setLocalModel] = useState<VideoGenModel>('seedance-2.0');
+  const [localRefType, setLocalRefType] = useState<VideoReferenceType>('first_last_frame');
+  const [openMenu, setOpenMenu] = useState<'model' | 'reftype' | 'duration' | 'quality' | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isOptimizingPrompt, setIsOptimizingPrompt] = useState(false);
   const isGenerating = status === 'generating';
   const showComposer = isSelected && selectedCount === 1;
 
   const hasInputImages = inputImages.length > 0;
-  // auto-switch mode based on inputs? or keep explicit?
-  // User can still toggle mode, but usually having inputs implies image-to-video.
-  // For now let's trust the passed mode or derived it in parent. 
-  // actually component receives 'mode', let's use it.
-
   const isImageToVideo = mode === 'image-to-video' || hasInputImages;
   const canGenerate = localPrompt.trim() && (!isImageToVideo || hasInputImages);
 
-  useEffect(() => {
-    setLocalPrompt(prompt);
-  }, [prompt]);
-
-  useEffect(() => {
-    setLocalDuration(duration);
-  }, [duration]);
-
-  useEffect(() => {
-    setLocalQuality(quality);
-  }, [quality]);
+  useEffect(() => { setLocalPrompt(prompt); }, [prompt]);
+  useEffect(() => { setLocalDuration(duration); }, [duration]);
+  useEffect(() => { setLocalQuality(quality); }, [quality]);
 
   const { placement: composerPlacement, nodeRef, composerRef } = useFloatingComposerPlacement({
     isActive: showComposer,
@@ -100,6 +95,8 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
         prompt: localPrompt.trim(),
         duration: localDuration,
         quality: localQuality,
+        model: localModel,
+        referenceType: isImageToVideo ? localRefType : undefined,
       });
     }
   };
@@ -154,22 +151,7 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="video-gen-toolbar-row">
-            <button className="video-gen-mini-btn" title={isImageToVideo ? '已是图生视频' : '切换到图生视频输入'}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <rect x="2.5" y="3.5" width="7" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M10.5 7L15 4.5V13.5L10.5 11V7Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <div className="video-gen-toolbar-divider" />
-            <button className="video-gen-mini-btn" title="运镜增强">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <circle cx="9" cy="9" r="3.2" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M9 2.5V4.5M9 13.5V15.5M2.5 9H4.5M13.5 9H15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-
-            {/* Composer Input Images List */}
-            {/* Composer Input Images List removed - moved to ReferenceImageList at bottom */}
+            {/* Toolbar reserved for future actions */}
           </div>
 
           <div className="video-gen-prompt-wrap">
@@ -206,45 +188,72 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
           {/* Input hint removed as we now show thumbnails in toolbar */}
 
           <div className="video-gen-controls-row">
-            <button
-              className="video-gen-chip"
-              onClick={() => {
-                const next = cycleInList(localDuration as (typeof VIDEO_DURATION_OPTIONS)[number], VIDEO_DURATION_OPTIONS);
-                setLocalDuration(next);
-                onDurationChange(next);
-              }}
+
+            {/* Model */}
+            <NodeDropdown
+              chipClassName="video-gen-chip"
+              itemClassName="video-gen-model-item"
+              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
+              value={localModel}
+              options={VIDEO_MODEL_OPTIONS.map(v => ({ value: v, label: v }))}
+              onChange={v => setLocalModel(v as VideoGenModel)}
+              title="模型"
+              isOpen={openMenu === 'model'}
+              onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}
+              onClose={() => setOpenMenu(null)}
+            />
+
+            {/* Reference type — I2V only */}
+            {isImageToVideo && (
+              <NodeDropdown
+                chipClassName="video-gen-chip"
+                itemClassName="video-gen-model-item"
+                icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" /><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.3" /><path d="M11.5 9.5V14M9 11.5H14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>}
+                value={localRefType}
+                options={[
+                  { value: 'first_last_frame', label: '首尾帧', desc: '首帧/尾帧绑定' },
+                  { value: 'omni', label: 'Omni', desc: '通用参考' },
+                  { value: 'smart_multi_frame', label: '多参考', desc: '多角色/多场景' },
+                  { value: 'subject', label: '主体绑', desc: '单主体外观' },
+                ]}
+                onChange={v => setLocalRefType(v as VideoReferenceType)}
+                title="参考模式"
+                isOpen={openMenu === 'reftype'}
+                onToggle={() => setOpenMenu(openMenu === 'reftype' ? null : 'reftype')}
+                onClose={() => setOpenMenu(null)}
+              />
+            )}
+
+            {/* Duration */}
+            <NodeDropdown
+              chipClassName="video-gen-chip"
+              itemClassName="video-gen-model-item"
+              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.2" stroke="currentColor" strokeWidth="1.3" /><path d="M8 5V8L10 9.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>}
+              value={localDuration}
+              label={`${localDuration}s`}
+              options={VIDEO_DURATION_OPTIONS.map(v => ({ value: v, label: `${v}s` }))}
+              onChange={v => { setLocalDuration(Number(v)); onDurationChange(Number(v)); }}
               title="时长"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="8" r="5.2" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M8 5V8L10 9.3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-              </svg>
-              <span>{localDuration}s</span>
-            </button>
+              isOpen={openMenu === 'duration'}
+              onToggle={() => setOpenMenu(openMenu === 'duration' ? null : 'duration')}
+              onClose={() => setOpenMenu(null)}
+            />
 
-            <button
-              className="video-gen-chip"
-              onClick={() => {
-                const next = cycleInList(localQuality, VIDEO_QUALITY_OPTIONS);
-                setLocalQuality(next);
-                onQualityChange(next);
-              }}
+            {/* Quality */}
+            <NodeDropdown
+              chipClassName="video-gen-chip"
+              itemClassName="video-gen-model-item"
+              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="3.5" width="11" height="9" rx="1.6" stroke="currentColor" strokeWidth="1.3" /><path d="M5 7.8L7 9.6L10.6 6.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              value={localQuality}
+              options={VIDEO_QUALITY_OPTIONS.map(v => ({ value: v, label: v }))}
+              onChange={v => { setLocalQuality(v as VideoGenQuality); onQualityChange(v as VideoGenQuality); }}
               title="分辨率"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <rect x="2.5" y="3.5" width="11" height="9" rx="1.6" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M5 7.8L7 9.6L10.6 6.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>{localQuality}</span>
-            </button>
+              isOpen={openMenu === 'quality'}
+              onToggle={() => setOpenMenu(openMenu === 'quality' ? null : 'quality')}
+              onClose={() => setOpenMenu(null)}
+            />
 
-            <button className="video-gen-chip" title="模式">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M13 4L9.5 6.2V4H3V12H9.5V9.8L13 12V4Z" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
-              <span>{isImageToVideo ? 'I2V' : 'T2V'}</span>
-            </button>
-
+            {/* Split */}
             <button
               className="video-gen-chip"
               title="拆分到显示节点"
@@ -310,11 +319,6 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
                 className="video-gen-duration-slider"
                 onClick={(e) => e.stopPropagation()}
               />
-              <div style={{ marginTop: 8 }}>
-                <button className="video-gen-chip" onClick={() => onOpenSettings?.()}>
-                  配置 API Key
-                </button>
-              </div>
             </div>
           )}
 

@@ -3,7 +3,7 @@ import { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
 import { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
 import { TextGenerateEvent } from '../../components/nodes/TextGenNode';
 import { TextGenItem } from '../../types';
-import { getOrInitSeedance } from '../../services/seedance';
+import { getOrInitJimeng } from '../../services/jimeng';
 import { DEFAULT_TEXT_LLM_MODEL, getOrInitTextLLM } from '../../services/textllm';
 import {
     computeSizeFromReference,
@@ -106,47 +106,51 @@ export const useNodeGeneration = (
         }, 1200);
 
         try {
-            const seedance = getOrInitSeedance();
+            const jimeng = getOrInitJimeng();
 
             // Safe access for video generation properties
             const isVideoGen = item.type === 'video-gen';
             const firstFrameUrl = isVideoGen ? (item.videoFirstFrameUrl || item.inputImageUrl) : undefined;
             const lastFrameUrl = isVideoGen ? item.videoLastFrameUrl : undefined;
 
-            // Safe access for videoReferenceImageUrls (only on VideoGenItem strictly, or we cast)
-            // In our type definition, videoReferenceImageUrls is NOT defined on VideoGenItem yet?
-            // Let's check the type definition I wrote. 
-            // I missed `videoReferenceImageUrls` in VideoGenItem!
-            // I need to add it to types first or cast here.
-            // I'll cast for now to avoid context switching, or better: add it to types.
-            // But I cannot modify types in this tool call.
-            // I will assume it exists or use 'any' cast for this specific missing prop if needed.
-            // actually, let's look at previous file view of types...
-            // I defined `inputImages` but not `videoReferenceImageUrls`.
-            // The original file had `videoReferenceImageUrls`.
-            // I should add it to VideoGenItem in types/index.ts.
-            // For now, I will use `(item as any).videoReferenceImageUrls` to unblock.
             const referenceImageUrls = (item as any).videoReferenceImageUrls && (item as any).videoReferenceImageUrls.length > 0
                 ? (item as any).videoReferenceImageUrls
                 : undefined;
 
             const inputDuration = 'duration' in item ? item.duration : undefined;
-            const inputQuality = 'videoQuality' in item ? item.videoQuality : undefined;
 
-            const result = await seedance.generateVideo({
+            // Determine reference_type: explicit selection takes priority, else auto-infer from materials
+            let referenceType: 'omni' | 'first_last_frame' | 'smart_multi_frame' | 'subject' | undefined;
+            if (event.referenceType) {
+                referenceType = event.referenceType;
+            } else {
+                const hasMaterials = !!(firstFrameUrl || lastFrameUrl || (referenceImageUrls && referenceImageUrls.length > 0));
+                if (hasMaterials) {
+                    if (firstFrameUrl || lastFrameUrl) {
+                        referenceType = 'first_last_frame';
+                    } else if (referenceImageUrls && referenceImageUrls.length > 1) {
+                        referenceType = 'smart_multi_frame';
+                    } else {
+                        referenceType = 'omni';
+                    }
+                }
+            }
+
+            const modelApiName = (event.model || 'seedance-2.0').replace(/-/g, '_');
+
+            const result = await jimeng.generateVideo({
                 prompt: event.prompt,
                 firstFrameUrl,
                 lastFrameUrl,
                 referenceImageUrls,
                 duration: event.duration || inputDuration || 5,
-                resolution: event.quality || inputQuality || '720p',
-                ratio: 'adaptive',
-                watermark: false,
-                generateAudio: false,
+                model: modelApiName,
+                reference_type: referenceType,
+                aspect_ratio: '16:9',
             });
 
             if (!result.videoUrl) {
-                throw new Error('Seedance returned empty video url');
+                throw new Error('Jimeng returned empty video url');
             }
 
             clearInterval(timer);
@@ -166,7 +170,7 @@ export const useNodeGeneration = (
                     status: 'completed' as const,
                     progress: 100,
                     url: result.videoUrl,
-                    thumbnail: result.lastFrameUrl || ('thumbnail' in item ? item.thumbnail : undefined),
+                    thumbnail: 'thumbnail' in item ? item.thumbnail : undefined,
                     duration: safeDuration,
                     width: targetWidth,
                     height: finalHeight,
@@ -178,7 +182,7 @@ export const useNodeGeneration = (
                     status: 'completed' as const,
                     progress: 100,
                     url: result.videoUrl,
-                    thumbnail: result.lastFrameUrl || ('thumbnail' in item ? item.thumbnail : undefined),
+                    thumbnail: 'thumbnail' in item ? item.thumbnail : undefined,
                 };
                 onUpdateItem?.(item.id, updates);
                 onNodeCompleted?.({ ...item, ...updates });
@@ -186,10 +190,6 @@ export const useNodeGeneration = (
         } catch (error) {
             clearInterval(timer);
             console.error('Video generation error:', error);
-            const message = error instanceof Error ? error.message : String(error);
-            if (message.includes('API Key 未配置')) {
-                onOpenApiSettings?.();
-            }
             markError();
         }
     };

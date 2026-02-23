@@ -5,8 +5,8 @@
 
 import { CanvasItem, TextGenItem, ImageGenItem, VideoGenItem } from '@/types';
 import { getOrInitTextLLM, DEFAULT_TEXT_LLM_MODEL } from '@/services/textllm';
-import { initSeedream, getApiKey } from '@/services/seedream';
-import { getOrInitSeedance } from '@/services/seedance';
+import { getOrInitJimeng } from '@/services/jimeng';
+import { getSeedream } from '@/services/seedream';
 import { extractImageUrlsFromResponse } from '@/components/nodes/nodePresets';
 import {
     loadImageDimensions,
@@ -62,16 +62,35 @@ export async function executeImageGen(
 
     updateItem(item.id, { status: 'generating', progress: 0 });
 
-    const apiKey = getApiKey();
-    if (!apiKey) throw new Error('API Key 未配置');
+    const jimengAspectRatio = item.width && item.height
+        ? (item.width > item.height ? '16:9' : item.width < item.height ? '9:16' : '1:1')
+        : '1:1';
 
-    const seedream = initSeedream({ apiKey, useProxy: true });
-    const result = await seedream.generateImage({
-        prompt,
-        image: item.inputImageUrl || undefined,
-    });
+    let imageUrls: string[] = [];
 
-    const imageUrls = extractImageUrlsFromResponse(result);
+    // Dispatch to correct service based on model
+    if (item.modelName === 'Seedream 4.5') {
+        const seedream = getSeedream();
+        if (!seedream) throw new Error('API Key 未配置或对应服务未初始化');
+        const apiResult: any = await seedream.generateImage({
+            prompt,
+            image: item.inputImageUrl || undefined,
+            // mapping batch count or dimensions is handled by user config in SeedreamService internally
+            // we omit invalid TS fields `model` and `n` for `SeedreamRequest`
+        });
+        imageUrls = extractImageUrlsFromResponse(apiResult);
+    } else {
+        const jimeng = getOrInitJimeng();
+        const result = await jimeng.generateImage({
+            prompt,
+            image: item.inputImageUrl || undefined,
+            model: item.modelName || '图片5.0',
+            aspect_ratio: jimengAspectRatio,
+            image_count: item.imageBatchCount || 1,
+        });
+        imageUrls = result.imageUrls || [];
+    }
+
     const imageUrl = imageUrls[0];
     if (!imageUrl) throw new Error('无法解析 API 图像响应');
 
@@ -117,28 +136,43 @@ export async function executeVideoGen(
     }, 1200);
 
     try {
-        const seedance = getOrInitSeedance();
-        const result = await seedance.generateVideo({
+        const jimeng = getOrInitJimeng();
+        // Map UI model name (dashes) to API model name (underscores)
+        const modelName = (item.modelName || 'seedance_2.0').replace(/-/g, '_');
+
+        // Compute reference_type from materials
+        const hasMaterials = !!(item.videoFirstFrameUrl || item.inputImageUrl ||
+            item.videoLastFrameUrl ||
+            (item.videoReferenceImageUrls && item.videoReferenceImageUrls.length > 0));
+        let referenceType: 'omni' | 'first_last_frame' | 'smart_multi_frame' | undefined;
+        if (hasMaterials) {
+            if (item.videoFirstFrameUrl || item.inputImageUrl || item.videoLastFrameUrl) {
+                referenceType = 'first_last_frame';
+            } else if (item.videoReferenceImageUrls && item.videoReferenceImageUrls.length > 1) {
+                referenceType = 'smart_multi_frame';
+            } else {
+                referenceType = 'omni';
+            }
+        }
+
+        const result = await jimeng.generateVideo({
             prompt,
             firstFrameUrl: item.videoFirstFrameUrl || item.inputImageUrl,
             lastFrameUrl: item.videoLastFrameUrl,
-            referenceImageUrls: item.videoReferenceImageUrls?.length
-                ? item.videoReferenceImageUrls
-                : undefined,
+            referenceImageUrls: item.videoReferenceImageUrls?.length ? item.videoReferenceImageUrls : undefined,
             duration: item.duration || 5,
-            resolution: item.videoQuality || '720p',
-            ratio: 'adaptive',
-            watermark: false,
-            generateAudio: false,
+            model: modelName,
+            reference_type: referenceType,
+            aspect_ratio: '16:9',
         });
 
-        if (!result.videoUrl) throw new Error('Seedance returned empty video url');
+        if (!result.videoUrl) throw new Error('Jimeng returned empty video url');
         clearInterval(timer);
 
         const baseUpdates: Partial<CanvasItem> = {
             status: 'completed', progress: 100,
             url: result.videoUrl,
-            thumbnail: result.lastFrameUrl || item.thumbnail,
+            thumbnail: item.thumbnail, // Jimeng API doesn't return last frame URL explicitly yet
         };
 
         try {

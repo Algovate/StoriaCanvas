@@ -121,6 +121,7 @@ export interface ImageGenItem extends BaseCanvasItem {
   imageUrls?: string[];
   imageActiveIndex?: number;
   imageCollapsed?: boolean;
+  modelName?: string;
 }
 
 export interface VideoGenItem extends BaseCanvasItem {
@@ -140,6 +141,7 @@ export interface VideoGenItem extends BaseCanvasItem {
   inputImages?: Array<{ id: string; url: string }>; // unified image inputs
   inputVideoUrl?: string; // video-to-video
   inputAudioUrl?: string; // audio-reactive
+  modelName?: string; // e.g. 'seedance-2.0', 'seedance-2.0-fast', 'seedance-1.5-pro'
 }
 
 export interface TextGenItem extends BaseCanvasItem {

@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CONFIG } from '../../config/constants';
-import { initSeedream, getApiKey } from '../../services/seedream';
+import { getOrInitJimeng } from '../../services/jimeng';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
-import { cycleInList } from '@/lib/utils/cycle';
 import { applyLensComboPrompt, optimizeImagePrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationStatus } from '../../types';
 import {
@@ -18,6 +17,8 @@ import {
 } from './nodePresets';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { urlToBase64 } from '@/lib/utils/imageUtils';
+import { NodeDropdown } from './NodeDropdown';
+import './NodeDropdown.css';
 import './ImageGenNode.css';
 import { ReferenceImageList } from './ReferenceImageList';
 import { computeBestAspectFitNodeSize, type AspectFitAxis, type Size2D } from './mediaNodeLayout';
@@ -55,6 +56,7 @@ interface ImageGenNodeProps {
     width?: number;
     height?: number;
     imageAspectLockAxis?: AspectFitAxis;
+    modelName?: ImageGenModel | string;
   }) => void;
   onOpenSettings?: () => void;
   onSplitToDisplay?: () => void;
@@ -84,17 +86,16 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   const [localPrompt, setLocalPrompt] = useState(prompt);
   const [negativePrompt, setNegativePrompt] = useState('');
   const [sizeMode, setSizeMode] = useState<ImageSizeMode>('auto-2k');
-  const [modelName, setModelName] = useState<ImageGenModel>('Banana Pro');
+  const [modelName, setModelName] = useState<ImageGenModel>('图片5.0');
   const [useLensCombo, setUseLensCombo] = useState(false);
   const [localBatchCount, setLocalBatchCount] = useState<BatchCount>(batchCount);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'model' | 'size' | 'batch' | null>(null);
   const [isOptimizingPrompt, setIsOptimizingPrompt] = useState(false);
   const [previewAspectRatio, setPreviewAspectRatio] = useState<number | null>(null);
   const previewFrameRef = useRef<HTMLDivElement | null>(null);
   const lastAutoResizeSizeRef = useRef<Size2D | null>(null);
-
-  const hasApiKey = !!getApiKey();
+  const controlsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setLocalPrompt(prompt);
@@ -105,18 +106,20 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   }, [batchCount]);
 
   useEffect(() => {
-    if (!showSettings) return;
-    const handleGlobalClick = () => setShowSettings(false);
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowSettings(false);
+    if (!openMenu) return;
+    const handleGlobalClick = (e: MouseEvent) => {
+      if (!controlsRef.current?.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
     };
-    window.addEventListener('click', handleGlobalClick);
-    window.addEventListener('keydown', handleKeyDown);
+    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenu(null); };
+    document.addEventListener('mousedown', handleGlobalClick);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('click', handleGlobalClick);
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleGlobalClick);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [showSettings]);
+  }, [openMenu]);
 
   const isGenerating = status === 'generating';
   const showComposer = isSelected && selectedCount === 1;
@@ -215,26 +218,10 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   const handleGenerate = async () => {
     if (!localPrompt.trim()) return;
 
-    // 检查 API Key
-    if (!hasApiKey) {
-      onOpenSettings?.();
-      return;
-    }
-
     onGenerate({ phase: 'start' });
 
     try {
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        throw new Error('API Key 未配置');
-      }
-
-      // 每次生成都强制使用代理初始化，避免复用到旧的直连实例
-      const seedream = initSeedream({
-        apiKey,
-        useProxy: true,
-        model: CONFIG.SEEDREAM.MODELS.DEFAULT,
-      });
+      const jimeng = getOrInitJimeng();
 
       // 解析图片尺寸
       const { width, height } = IMAGE_SIZE_MAP[sizeMode];
@@ -267,17 +254,18 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
         }
       }
 
+      const jimengAspectRatio = sizeMode === 'auto-2k' ? '1:1' : sizeMode;
+
       // 调用 API 生成图像
-      const result = await seedream.generateImage({
+      const result = await jimeng.generateImage({
         prompt: requestPrompt,
-        negative_prompt: negativePrompt,
         image: base64Image,
-        n: localBatchCount,
-        width,
-        height,
+        image_count: localBatchCount,
+        model: modelName,
+        aspect_ratio: jimengAspectRatio,
       });
 
-      let imageUrls = extractImageUrlsFromResponse(result);
+      let imageUrls = result.imageUrls || [];
 
       // Some providers/models may ignore n>1 and return only one image.
       // Fallback: top up to requested count via additional single-image requests.
@@ -285,18 +273,17 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
         const missing = localBatchCount - imageUrls.length;
         const extraResults = await Promise.all(
           Array.from({ length: missing }, () =>
-            seedream.generateImage({
+            jimeng.generateImage({
               prompt: requestPrompt,
-              negative_prompt: negativePrompt,
               image: base64Image,
-              n: 1,
-              width,
-              height,
+              image_count: 1,
+              model: modelName,
+              aspect_ratio: jimengAspectRatio,
             }).catch(() => null)
           )
         );
         const extraUrls = extraResults.flatMap((entry) =>
-          entry ? extractImageUrlsFromResponse(entry) : []
+          entry && entry.imageUrls ? entry.imageUrls : []
         );
         imageUrls = [...imageUrls, ...extraUrls].slice(0, localBatchCount);
       }
@@ -457,25 +444,30 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
             </button>
           </div>
 
-          <div className="image-gen-controls-row">
-            <button
-              className="image-gen-chip"
+          <div className="image-gen-controls-row" ref={controlsRef}>
+            {/* Model */}
+            <NodeDropdown
+              chipClassName="image-gen-chip"
+              itemClassName="image-gen-model-item"
+              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
+              value={modelName}
+              options={IMAGE_MODEL_OPTIONS.map(v => ({ value: v, label: v }))}
+              onChange={v => { setModelName(v as ImageGenModel); onImageUpdate?.({ modelName: v as ImageGenModel }); }}
               title="模型"
-              onClick={() => setModelName(prev => cycleInList(prev, IMAGE_MODEL_OPTIONS))}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
-              <span>{modelName}</span>
-            </button>
+              isOpen={openMenu === 'model'}
+              onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}
+              onClose={() => setOpenMenu(null)}
+              wrapperClassName="image-gen-settings-trigger"
+            />
 
+            {/* Size / Aspect Ratio */}
             <div className="image-gen-settings-trigger">
               <button
-                className={`image-gen-chip ${showSettings ? 'active' : ''}`}
+                className={`image-gen-chip ${openMenu === 'size' ? 'active' : ''}`}
                 title="尺寸与质量"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setShowSettings(!showSettings);
+                  setOpenMenu(openMenu === 'size' ? null : 'size');
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -483,7 +475,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
                 </svg>
                 <span>{sizeMode === 'auto-2k' ? 'Auto·2K' : sizeMode}</span>
               </button>
-              {showSettings && (
+              {openMenu === 'size' && (
                 <div className="image-gen-settings-popup" onClick={(e) => e.stopPropagation()}>
                   <div className="image-gen-settings-section">
                     <div className="image-gen-settings-label">Quality</div>
@@ -523,6 +515,21 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               )}
             </div>
 
+            {/* Batch count */}
+            <NodeDropdown
+              chipClassName="image-gen-chip image-gen-chip-count"
+              itemClassName="image-gen-model-item"
+              value={localBatchCount}
+              label={`${localBatchCount}x`}
+              options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
+              onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
+              title="批量数量"
+              isOpen={openMenu === 'batch'}
+              onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
+              onClose={() => setOpenMenu(null)}
+              wrapperClassName="image-gen-settings-trigger"
+            />
+
             <button
               className={`image-gen-chip ${useLensCombo ? 'active' : ''}`}
               title="镜头组合"
@@ -533,18 +540,6 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
                 <circle cx="10.3" cy="8" r="3.3" stroke="currentColor" strokeWidth="1.3" />
               </svg>
               <span>Lens Combo</span>
-            </button>
-
-            <button
-              className="image-gen-chip image-gen-chip-count"
-              title="批量数量"
-              onClick={() => {
-                const nextCount = cycleInList(localBatchCount, BATCH_COUNT_OPTIONS);
-                setLocalBatchCount(nextCount);
-                onImageUpdate?.({ imageBatchCount: nextCount });
-              }}
-            >
-              <span>{localBatchCount}x</span>
             </button>
 
             <button
@@ -601,11 +596,6 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
                 value={negativePrompt}
                 onChange={(e) => setNegativePrompt(e.target.value)}
               />
-              {!hasApiKey && (
-                <button className="image-gen-api-btn" onClick={() => onOpenSettings?.()}>
-                  配置 API Key
-                </button>
-              )}
             </div>
           )}
 

@@ -201,6 +201,7 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
       prompt,
       duration: videoDurationDraft,
       quality: videoQualityDraft,
+      model: 'seedance-2.0',
     });
   }, [
     isVideoGen,
