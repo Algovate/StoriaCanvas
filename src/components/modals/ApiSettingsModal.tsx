@@ -73,7 +73,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
     <div className="api-settings-overlay" onClick={onClose}>
       <div className="api-settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="api-settings-header">
-          <h2>火山引擎 Seedream 设置</h2>
+          <h2>模型服务认证设置</h2>
           <button className="api-settings-close" onClick={onClose}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path d="M4 4L16 16M4 16L16 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
@@ -87,7 +87,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
               <path d="M8 5V8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
-            <span>配置火山引擎 API Key 以启用图像生成功能</span>
+            <span>配置认证令牌（Volcengine API Key / Jimeng Session Token）以启用图像与视频生成</span>
           </div>
 
           <div className="api-form-group">
@@ -97,7 +97,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="输入火山引擎 API Key"
+                placeholder="输入 API Key 或 Session Token"
                 className="api-input"
               />
               <button
@@ -119,7 +119,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               </button>
             </div>
             <p className="api-input-hint">
-              支持 Access Key、API Key 等格式
+              支持 Volcengine Access Key / API Key 以及 Jimeng session token
+            </p>
+            <p className="api-input-hint">
+              使用 Jimeng 且服务端已配置 token-pool 时，此项可留空
             </p>
           </div>
 
@@ -139,12 +142,12 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                 <circle cx="8" cy="8" r="6" stroke="#22c55e" strokeWidth="1.5"/>
                 <path d="M5 8L7 10L11 6" stroke="#22c55e" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-              API Key 已保存
+              认证信息已保存
             </div>
           )}
 
           <div className="api-help-section">
-            <h4>如何获取 API Key</h4>
+            <h4>如何获取认证信息</h4>
             <ol>
               <li>访问 <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener noreferrer">火山引擎控制台</a></li>
               <li>进入「API Key 管理」</li>

@@ -135,6 +135,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
   const [fullscreenItemId, setFullscreenItemId] = useState<string | null>(null);
   const [isAddNodesPanelOpen, setIsAddNodesPanelOpen] = useState(false);
   const [addNodesPanelPosition, setAddNodesPanelPosition] = useState<{ x: number; y: number } | null>(null);
+  const [motionMode, setMotionMode] = useState<'full' | 'lite' | 'reduced'>('full');
 
   const {
     showApiSettings,
@@ -1542,6 +1543,26 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryMode = params.get('motion');
+    if (queryMode === 'lite') {
+      setMotionMode('lite');
+      return;
+    }
+    if (queryMode === 'reduced') {
+      setMotionMode('reduced');
+      return;
+    }
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMode = () => {
+      setMotionMode(media.matches ? 'reduced' : 'full');
+    };
+    syncMode();
+    media.addEventListener('change', syncMode);
+    return () => media.removeEventListener('change', syncMode);
+  }, []);
+
 
 
   useEffect(() => {
@@ -1595,7 +1616,8 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
   }, []);
 
   return (
-    <div className="canvas-container" style={{ ['--canvas-accent' as string]: themeColor }}>
+    <div className={`canvas-container motion-${motionMode}`} style={{ ['--canvas-accent' as string]: themeColor }}>
+      <div className="canvas-atmosphere-layer" aria-hidden />
       <div className="canvas-topbar">
         <div className="canvas-name-wrap">
           {isEditingCanvasName ? (

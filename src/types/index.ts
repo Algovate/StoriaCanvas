@@ -1,3 +1,5 @@
+import type { ModelProvider } from '@/services/providers/types';
+
 export interface Point {
   x: number;
   y: number;
@@ -121,7 +123,7 @@ export interface ImageGenItem extends BaseCanvasItem {
   imageActiveIndex?: number;
   imageCollapsed?: boolean;
   /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: 'volcengine';
+  modelProvider?: ModelProvider;
   /** API model string as sent to the provider */
   modelId?: string;
 }
@@ -143,7 +145,7 @@ export interface VideoGenItem extends BaseCanvasItem {
   inputVideoUrl?: string; // video-to-video
   inputAudioUrl?: string; // audio-reactive
   /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: 'volcengine';
+  modelProvider?: ModelProvider;
   /** API model string as sent to the provider */
   modelId?: string;
 }

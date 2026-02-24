@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getSeedream } from '../../services/seedream';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { applyLensComboPrompt, optimizeImagePrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationStatus } from '../../types';
+import { getImageProvider } from '@/services/providers/registry';
+import type { ModelProvider } from '@/services/providers/types';
 import {
   BATCH_COUNT_OPTIONS,
   CREATIVE_PROMPTS,
@@ -14,7 +15,6 @@ import {
   DEFAULT_IMAGE_MODEL,
   ImageSizeMode,
   BatchCount,
-  extractImageUrlsFromResponse,
 } from './nodePresets';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
@@ -26,6 +26,7 @@ import { useExternalMediaGridLayout } from './useExternalMediaGridLayout';
 
 export type ImageGenerateEvent =
   | { phase: 'start' }
+  | { phase: 'progress'; progress: number }
   | { phase: 'success'; imageUrl: string; imageUrls?: string[]; batchCount?: BatchCount }
   | { phase: 'error'; reason?: string };
 
@@ -55,7 +56,7 @@ interface ImageGenNodeProps {
     width?: number;
     height?: number;
     imageAspectLockAxis?: AspectFitAxis;
-    modelProvider?: 'volcengine';
+    modelProvider?: ModelProvider;
     modelId?: string;
   }) => void;
   onOpenSettings?: () => void;
@@ -219,12 +220,17 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
     if (!localPrompt.trim()) return;
 
     onGenerate({ phase: 'start' });
+    let pseudoProgress = 6;
+    onGenerate({ phase: 'progress', progress: pseudoProgress });
+    const progressTimer = setInterval(() => {
+      const remaining = Math.max(0, 94 - pseudoProgress);
+      const step = Math.max(1, Math.round(remaining * 0.12 + Math.random() * 2));
+      pseudoProgress = Math.min(94, pseudoProgress + step);
+      onGenerate({ phase: 'progress', progress: pseudoProgress });
+    }, 450);
 
     try {
-      const seedream = getSeedream();
-      if (!seedream) {
-        throw new Error('API Key 未配置或对应服务未初始化');
-      }
+      const provider = getImageProvider(selectedModel.provider);
 
       // 解析图片尺寸
       const { width, height } = IMAGE_SIZE_MAP[sizeMode];
@@ -232,19 +238,20 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
         ? applyLensComboPrompt(localPrompt, !!primaryInputImage)
         : localPrompt;
 
-      const result = await seedream.generateImage({
+      const result = await provider.generateImage({
         prompt: requestPrompt,
-        image: primaryInputImage || undefined,
         model: selectedModel.model,
-        n: localBatchCount,
+        inputImageUrl: primaryInputImage || undefined,
+        batchCount: localBatchCount,
         width,
         height,
       });
-
-      const imageUrls = extractImageUrlsFromResponse(result);
+      const imageUrls = result.imageUrls;
 
       const imageUrl = imageUrls[0];
       if (imageUrl) {
+        clearInterval(progressTimer);
+        onGenerate({ phase: 'progress', progress: 99 });
         onGenerate({
           phase: 'success',
           imageUrl,
@@ -256,6 +263,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
         throw new Error('无法解析 API 响应');
       }
     } catch (error) {
+      clearInterval(progressTimer);
       console.error('Image generation error:', error);
       const message = error instanceof Error ? error.message : String(error);
       if (message.includes('API Key 未配置')) {

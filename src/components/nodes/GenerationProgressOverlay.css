@@ -4,6 +4,7 @@
   pointer-events: none;
   z-index: 3;
   overflow: hidden;
+  animation: genOverlayFadeIn var(--motion-mid) var(--motion-ease-cinematic) both;
 }
 
 .gen-progress-host.is-generating {
@@ -13,8 +14,11 @@
 .gen-progress-backdrop {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(99, 179, 255, 0.22), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
   backdrop-filter: blur(2px);
+  opacity: var(--motion-backdrop-opacity);
+  animation: genBackdropBreathe 2.8s var(--motion-ease-soft) infinite;
 }
 
 .gen-progress-scan {
@@ -27,8 +31,10 @@
       rgba(56, 189, 248, 0.05) 0%,
       rgba(56, 189, 248, 0.4) 48%,
       rgba(56, 189, 248, 0.05) 100%);
-  box-shadow: 0 0 32px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.3);
   mix-blend-mode: screen;
+  opacity: var(--motion-scan-opacity);
+  transition: left 260ms var(--motion-ease-cinematic);
 }
 
 .gen-progress-meta {
@@ -46,6 +52,8 @@
   color: #e2e8f0;
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: border-color var(--motion-mid) var(--motion-ease-cinematic),
+    box-shadow var(--motion-mid) var(--motion-ease-cinematic);
 }
 
 .gen-progress-info {
@@ -67,6 +75,7 @@
   font-weight: 600;
   color: #38bdf8;
   font-feature-settings: "tnum";
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
 }
 
 .gen-progress-bar-track {
@@ -79,8 +88,44 @@
 
 .gen-progress-bar-fill {
   height: 100%;
-  background: #38bdf8;
+  background: linear-gradient(90deg, #22d3ee, #38bdf8, #60a5fa);
   border-radius: 2px;
-  transition: width 0.2s ease-out;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  transition: width var(--motion-mid) var(--motion-ease-cinematic);
+  box-shadow: 0 0 10px rgba(56, 189, 248, calc(var(--motion-glow-strength) + 0.15));
+}
+
+.gen-progress-overlay[data-stage='Finalizing'] .gen-progress-meta {
+  border-color: rgba(148, 197, 255, 0.42);
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.2), 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes genOverlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes genBackdropBreathe {
+  0%,
+  100% {
+    opacity: calc(var(--motion-backdrop-opacity) - 0.06);
+  }
+  50% {
+    opacity: var(--motion-backdrop-opacity);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gen-progress-overlay,
+  .gen-progress-backdrop {
+    animation: none;
+  }
+
+  .gen-progress-scan,
+  .gen-progress-bar-fill {
+    transition-duration: 120ms;
+  }
 }

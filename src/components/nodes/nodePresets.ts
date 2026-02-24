@@ -1,3 +1,5 @@
+import type { ModelProvider } from '@/services/providers/types';
+
 export const CREATIVE_PROMPTS = [
   '太空中的宇航员',
   '城市延时摄影',
@@ -8,9 +10,6 @@ export const CREATIVE_PROMPTS = [
 // ---------------------------------------------------------------------------
 // Provider / Model types
 // ---------------------------------------------------------------------------
-
-/** Which backend service handles the generation */
-export type ModelProvider = 'volcengine';
 
 /** Serializable reference to a specific model on a specific provider */
 export interface ModelRef {
@@ -30,6 +29,7 @@ export interface ModelOption extends ModelRef {
 
 export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
   { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
+  { provider: 'jimeng', model: 'jimeng-4.5', label: 'Jimeng 4.5' },
 ];
 
 export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' };
@@ -40,6 +40,7 @@ export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model:
 
 export const VIDEO_MODEL_OPTIONS: ModelOption[] = [
   { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' },
+  { provider: 'jimeng', model: 'jimeng-video-3.0', label: 'Jimeng Video 3.0' },
 ];
 
 export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' };
@@ -48,7 +49,8 @@ export type VideoGenQuality = '480p' | '720p' | '1080p';
 export type AspectFitAxis = 'auto' | 'x' | 'y';
 
 export const MODEL_PROVIDER_CATEGORIES = [
-  { id: 'volcengine', label: '火山' }
+  { id: 'volcengine', label: '火山' },
+  { id: 'jimeng', label: '即梦' },
 ];
 
 export type BatchCount = 1 | 2 | 3 | 4;

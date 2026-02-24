@@ -1,6 +1,6 @@
 .connection-line {
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-fast) var(--motion-ease-soft);
 }
 
 .connection-line:hover {
@@ -16,9 +16,25 @@
   animation: dashFlow 1s linear infinite;
 }
 
+.connection-line .connection-path {
+  transition:
+    stroke-width var(--motion-fast) var(--motion-ease-soft),
+    stroke var(--motion-fast) var(--motion-ease-soft),
+    filter var(--motion-mid) var(--motion-ease-cinematic),
+    opacity var(--motion-fast) var(--motion-ease-soft);
+}
+
+.connection-line:hover .connection-path {
+  filter: drop-shadow(0 0 7px rgba(91, 157, 255, 0.46));
+}
+
+.connection-line.selected .connection-path {
+  filter: drop-shadow(0 0 10px rgba(91, 157, 255, 0.72));
+}
+
 .connection-line.highlighted .connection-path {
   filter: drop-shadow(0 0 6px rgba(74, 158, 255, 0.85));
-  animation: connectionPulse 0.35s ease-in-out 2;
+  animation: connectionPulse 0.6s var(--motion-ease-soft) 2;
 }
 
 @keyframes dashFlow {
@@ -45,6 +61,7 @@
 
 .connection-glow {
   filter: blur(4px);
+  animation: cinematicGlow 1.4s var(--motion-ease-soft) infinite;
 }
 
 .connection-label {
@@ -62,4 +79,55 @@
 
 .connection-preview {
   pointer-events: none;
+}
+
+.connection-preview-path {
+  stroke-dasharray: 6, 8;
+  animation: previewFlow 1.2s linear infinite;
+  filter: drop-shadow(0 0 8px rgba(91, 157, 255, 0.45));
+}
+
+.connection-preview-end {
+  animation: previewEndPulse 1.25s var(--motion-ease-soft) infinite;
+}
+
+@keyframes cinematicGlow {
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes previewFlow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes previewEndPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connection-line.animated .connection-path,
+  .connection-line.highlighted .connection-path,
+  .connection-glow,
+  .connection-preview-path,
+  .connection-preview-end {
+    animation: none;
+  }
 }

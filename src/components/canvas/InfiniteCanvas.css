@@ -7,6 +7,20 @@
   background: var(--bg-desktop);
 }
 
+.canvas-atmosphere-layer {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--motion-atmosphere-opacity);
+  background:
+    radial-gradient(52% 38% at 25% 20%, color-mix(in srgb, var(--canvas-accent) 24%, transparent), transparent 70%),
+    radial-gradient(38% 32% at 78% 76%, rgba(132, 186, 255, 0.2), transparent 72%),
+    radial-gradient(42% 28% at 52% 52%, rgba(56, 189, 248, 0.1), transparent 82%);
+  filter: blur(42px) saturate(115%);
+  animation: atmosphereDrift 20s linear infinite;
+}
+
 .canvas-topbar {
   position: fixed;
   top: 14px;
@@ -51,6 +65,8 @@
   height: 100%;
   position: relative;
   user-select: none;
+  position: relative;
+  z-index: 1;
 }
 
 .infinite-canvas.panning {
@@ -78,6 +94,7 @@
   left: 0;
   width: 0;
   height: 0;
+  z-index: 2;
 }
 
 .origin-marker {
@@ -492,5 +509,42 @@
   50% {
     transform: translate(-50%, -50%) scale(1.5);
     opacity: 0.2;
+  }
+}
+
+@keyframes atmosphereDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2%, 1.5%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(1.5%, -1%, 0) scale(1);
+  }
+}
+
+.canvas-container.motion-lite .canvas-atmosphere-layer {
+  opacity: calc(var(--motion-atmosphere-opacity) * 0.55);
+  animation-duration: 28s;
+  filter: blur(30px) saturate(106%);
+}
+
+.canvas-container.motion-reduced .canvas-atmosphere-layer {
+  animation: none;
+  opacity: 0.12;
+  filter: blur(24px) saturate(100%);
+}
+
+.canvas-container.motion-reduced .canvas-hint,
+.canvas-container.motion-reduced .connection-drop-indicator {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-atmosphere-layer,
+  .canvas-hint,
+  .connection-drop-indicator {
+    animation: none;
   }
 }

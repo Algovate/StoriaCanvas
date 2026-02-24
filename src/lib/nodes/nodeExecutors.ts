@@ -5,9 +5,7 @@
 
 import { CanvasItem, TextGenItem, ImageGenItem, VideoGenItem } from '@/types';
 import { getOrInitTextLLM, DEFAULT_TEXT_LLM_MODEL } from '@/services/textllm';
-import { getSeedream } from '@/services/seedream';
-import { getOrInitSeedance } from '@/services/seedance';
-import { extractImageUrlsFromResponse } from '@/components/nodes/nodePresets';
+import { getImageProvider, getVideoProvider } from '@/services/providers/registry';
 import { getVideoGenRequestInputs } from '@/lib/utils/videoGenSync';
 import {
     loadImageDimensions,
@@ -54,15 +52,31 @@ export async function executeTextGen(
 // Model resolution helpers
 // ---------------------------------------------------------------------------
 
-const DEFAULT_IMAGE_MODEL_ID = 'doubao-seedream-4-5-251128';
-const DEFAULT_VIDEO_MODEL_ID = 'doubao-seedance-1-5-pro-251215';
+const DEFAULT_IMAGE_MODEL_ID_BY_PROVIDER = {
+    volcengine: 'doubao-seedream-4-5-251128',
+    jimeng: 'jimeng-4.5',
+} as const;
+const DEFAULT_VIDEO_MODEL_ID_BY_PROVIDER = {
+    volcengine: 'doubao-seedance-1-5-pro-251215',
+    jimeng: 'jimeng-video-3.0',
+} as const;
 
 function resolveImageModel(item: ImageGenItem): string {
-    return item.modelId || DEFAULT_IMAGE_MODEL_ID;
+    if (item.modelId) return item.modelId;
+    return DEFAULT_IMAGE_MODEL_ID_BY_PROVIDER[item.modelProvider || 'volcengine'];
 }
 
 function resolveVideoModel(item: VideoGenItem): string {
-    return item.modelId || DEFAULT_VIDEO_MODEL_ID;
+    if (item.modelId) return item.modelId;
+    return DEFAULT_VIDEO_MODEL_ID_BY_PROVIDER[item.modelProvider || 'volcengine'];
+}
+
+function resolveImageProvider(item: ImageGenItem) {
+    return item.modelProvider || 'volcengine';
+}
+
+function resolveVideoProvider(item: VideoGenItem) {
+    return item.modelProvider || 'volcengine';
 }
 
 // ---------------------------------------------------------------------------
@@ -79,18 +93,18 @@ export async function executeImageGen(
     updateItem(item.id, { status: 'generating', progress: 0 });
 
     const model = resolveImageModel(item);
+    const provider = resolveImageProvider(item);
     const primaryInputImage = item.inputImages?.[0]?.url;
-    const seedream = getSeedream();
-    if (!seedream) throw new Error('API Key 未配置或对应服务未初始化');
-    const apiResult: any = await seedream.generateImage({
+    const imageProvider = getImageProvider(provider);
+    const imageResult = await imageProvider.generateImage({
         prompt,
-        image: primaryInputImage || undefined,
         model,
-        n: item.imageBatchCount || 1,
+        inputImageUrl: primaryInputImage || undefined,
+        batchCount: item.imageBatchCount || 1,
         width: item.width,
         height: item.height,
     });
-    const imageUrls: string[] = extractImageUrlsFromResponse(apiResult);
+    const imageUrls = imageResult.imageUrls;
 
     const imageUrl = imageUrls[0];
     if (!imageUrl) throw new Error('无法解析 API 图像响应');
@@ -138,11 +152,13 @@ export async function executeVideoGen(
 
     try {
         const model = resolveVideoModel(item);
+        const provider = resolveVideoProvider(item);
         const videoInputs = getVideoGenRequestInputs(item);
 
-        const seedance = getOrInitSeedance(model);
-        const result = await seedance.generateVideo({
+        const videoProvider = getVideoProvider(provider);
+        const result = await videoProvider.generateVideo({
             prompt,
+            model,
             firstFrameUrl: videoInputs.firstFrameUrl,
             lastFrameUrl: videoInputs.lastFrameUrl,
             referenceImageUrls: videoInputs.referenceImageUrls,
@@ -151,7 +167,6 @@ export async function executeVideoGen(
             ratio: '16:9',
         });
 
-        if (!result.videoUrl) throw new Error('Seedance returned empty video url');
         clearInterval(timer);
 
         const baseUpdates: Partial<CanvasItem> = {

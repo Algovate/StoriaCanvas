@@ -3,8 +3,8 @@ import { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
 import { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
 import { TextGenerateEvent } from '../../components/nodes/TextGenNode';
 import { TextGenItem } from '../../types';
-import { getOrInitSeedance } from '../../services/seedance';
 import { DEFAULT_TEXT_LLM_MODEL, getOrInitTextLLM } from '../../services/textllm';
+import { getVideoProvider } from '@/services/providers/registry';
 import {
     computeSizeFromReference,
     IMAGE_GENERATE_SIZE_CONSTRAINTS,
@@ -34,6 +34,12 @@ export const useNodeGeneration = (
     const handleGenerate = (event: ImageGenerateEvent) => {
         if (event.phase === 'start') {
             markGenerating();
+            return;
+        }
+
+        if (event.phase === 'progress') {
+            const nextProgress = Math.max(0, Math.min(99, event.progress));
+            markGenerating(nextProgress);
             return;
         }
 
@@ -96,7 +102,7 @@ export const useNodeGeneration = (
             duration: event.duration,
             videoQuality: event.quality,
             // Persist the selected model so Run Group (nodeExecutors) also picks it up
-            modelProvider: 'volcengine',
+            modelProvider: event.modelOption.provider,
             modelId: event.modelOption.model,
         });
 
@@ -110,7 +116,7 @@ export const useNodeGeneration = (
         }, 1200);
 
         try {
-            const seedance = getOrInitSeedance(event.modelOption.model);
+            const videoProvider = getVideoProvider(event.modelOption.provider);
 
             // Safe access for video generation properties
             const videoInputs = item.type === 'video-gen'
@@ -119,8 +125,9 @@ export const useNodeGeneration = (
 
             const inputDuration = 'duration' in item ? item.duration : undefined;
 
-            const result = await seedance.generateVideo({
+            const result = await videoProvider.generateVideo({
                 prompt: event.prompt,
+                model: event.modelOption.model,
                 firstFrameUrl: videoInputs.firstFrameUrl,
                 lastFrameUrl: videoInputs.lastFrameUrl,
                 referenceImageUrls: videoInputs.referenceImageUrls,
@@ -128,10 +135,6 @@ export const useNodeGeneration = (
                 resolution: event.quality || '720p',
                 ratio: '16:9',
             });
-
-            if (!result.videoUrl) {
-                throw new Error('Seedance returned empty video url');
-            }
 
             clearInterval(timer);
             loadVideoMetadata(result.videoUrl).then(({ width: naturalW, height: naturalH, duration }) => {

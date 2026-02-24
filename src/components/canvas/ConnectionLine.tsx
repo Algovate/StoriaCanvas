@@ -224,6 +224,7 @@ export const ConnectionPreview: React.FC<ConnectionPreviewProps> = ({
         strokeDasharray={getStrokeDasharray()}
         strokeLinecap="round"
         opacity={0.6}
+        className="connection-preview-path"
       />
       <circle
         cx={startPoint.x}
@@ -237,6 +238,7 @@ export const ConnectionPreview: React.FC<ConnectionPreviewProps> = ({
         r={5}
         fill="#22c55e"
         opacity={0.5}
+        className="connection-preview-end"
       />
     </g>
   );
