@@ -3,7 +3,7 @@
  * Each executor handles the API call + state updates for one generation type.
  */
 
-import { CanvasItem, TextGenItem, ImageGenItem, VideoGenItem } from '@/types';
+import type { CanvasItem, TextGenItem, ImageGenItem, VideoGenItem } from '@/types';
 import { getOrInitTextLLM, DEFAULT_TEXT_LLM_MODEL } from '@/services/textllm';
 import { getImageProvider, getVideoProvider } from '@/services/providers/registry';
 import { getVideoGenRequestInputs } from '@/lib/utils/videoGenSync';
@@ -164,7 +164,7 @@ export async function executeVideoGen(
             referenceImageUrls: videoInputs.referenceImageUrls,
             duration: item.duration || 5,
             resolution: item.videoQuality || '720p',
-            ratio: item.videoRatio,
+            ratio: item.videoRatio ?? '16:9',
         });
 
         clearInterval(timer);

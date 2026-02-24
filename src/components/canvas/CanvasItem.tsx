@@ -25,6 +25,7 @@ interface CanvasItemComponentProps {
   onUpdateItem?: (id: string, updates: Partial<CanvasItemType>) => void;
   onPortMouseDown?: (e: React.MouseEvent, nodeId: string, portType: 'source' | 'target', portName: string) => void;
   onOpenApiSettings?: () => void;
+  onGenerationError?: (message: string) => void;
   onSplitToDisplay?: (sourceNodeId: string) => void;
   onEmitProcessedImageResult?: (sourceNodeId: string, imageUrl: string) => void;
   highlightedPort?: string;
@@ -49,6 +50,7 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
   onUpdateItem,
   onPortMouseDown,
   onOpenApiSettings,
+  onGenerationError,
   onSplitToDisplay,
   onEmitProcessedImageResult,
   highlightedPort,
@@ -106,7 +108,8 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
     item,
     onUpdateItem,
     onNodeCompleted,
-    onOpenApiSettings
+    onOpenApiSettings,
+    onGenerationError,
   );
 
   // 检查节点是否有输入/输出端口

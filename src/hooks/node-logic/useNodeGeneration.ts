@@ -1,8 +1,7 @@
-import { CanvasItem } from '../../types';
-import { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
-import { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
-import { TextGenerateEvent } from '../../components/nodes/TextGenNode';
-import { TextGenItem } from '../../types';
+import type { CanvasItem, TextGenItem } from '../../types';
+import type { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
+import type { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
+import type { TextGenerateEvent } from '../../components/nodes/TextGenNode';
 import { DEFAULT_TEXT_LLM_MODEL, getOrInitTextLLM } from '../../services/textllm';
 import { getVideoProvider } from '@/services/providers/registry';
 import {
@@ -22,7 +21,8 @@ export const useNodeGeneration = (
     item: CanvasItem,
     onUpdateItem?: (id: string, updates: Partial<CanvasItem>) => void,
     onNodeCompleted?: (item: CanvasItem) => void,
-    onOpenApiSettings?: () => void
+    onOpenApiSettings?: () => void,
+    onGenerationError?: (message: string) => void,
 ) => {
     const updateCurrentItem = (updates: Partial<CanvasItem>) => {
         onUpdateItem?.(item.id, updates);
@@ -30,6 +30,8 @@ export const useNodeGeneration = (
 
     const markGenerating = (progress = 0) => updateCurrentItem({ status: 'generating', progress });
     const markError = () => updateCurrentItem({ status: 'error', progress: 0 });
+    const getErrorMessage = (error: unknown, fallback: string) =>
+        (error instanceof Error ? error.message : String(error || fallback)) || fallback;
 
     const handleGenerate = (event: ImageGenerateEvent) => {
         if (event.phase === 'start') {
@@ -92,6 +94,9 @@ export const useNodeGeneration = (
         }
 
         markError();
+        if (event.reason) {
+            onGenerationError?.(event.reason);
+        }
     };
 
     const handleVideoGenerate = async (event: VideoGenerateEvent) => {
@@ -119,13 +124,12 @@ export const useNodeGeneration = (
 
         try {
             const videoProvider = getVideoProvider(event.modelOption.provider);
+            const inputDuration = 'duration' in item ? item.duration : undefined;
 
             // Safe access for video generation properties
             const videoInputs = item.type === 'video-gen'
                 ? getVideoGenRequestInputs(item)
                 : {};
-
-            const inputDuration = 'duration' in item ? item.duration : undefined;
 
             const result = await videoProvider.generateVideo({
                 prompt: event.prompt,
@@ -175,6 +179,11 @@ export const useNodeGeneration = (
         } catch (error) {
             clearInterval(timer);
             console.error('Video generation error:', error);
+            const message = getErrorMessage(error, '视频生成失败');
+            if (message.includes('API Key 未配置')) {
+                onOpenApiSettings?.();
+            }
+            onGenerationError?.(message);
             markError();
         }
     };
@@ -215,10 +224,11 @@ export const useNodeGeneration = (
                 onUpdateItem?.(item.id, updates);
                 onNodeCompleted?.({ ...item, ...updates });
             } catch (error) {
-                const message = error instanceof Error ? error.message : String(error);
+                const message = getErrorMessage(error, '文本生成失败');
                 if (message.includes('API Key 未配置')) {
                     onOpenApiSettings?.();
                 }
+                onGenerationError?.(message);
                 onUpdateItem?.(item.id, { content: message || '文本生成失败' });
                 markError();
             }

@@ -41,6 +41,33 @@ function asRecord(value: unknown): JsonRecord | undefined {
   return typeof value === 'object' && value !== null ? (value as JsonRecord) : undefined;
 }
 
+function formatJimengBusinessError(code: number, rawMessage: string): string {
+  const normalized = rawMessage.trim();
+  const innerCodeMatch = normalized.match(/错误码[:：]\s*(\d+)/i);
+  const innerCode = innerCodeMatch ? Number(innerCodeMatch[1]) : undefined;
+  const lowerMessage = normalized.toLowerCase();
+  const isSharkNotPass = lowerMessage.includes('shark not pass');
+  const isSafetyRejected = innerCode === 1019 && !isSharkNotPass;
+
+  if (isSafetyRejected) {
+    return [
+      `Jimeng API error(${code}): 内容未通过安全审核（1019）`,
+      '请尝试去掉敏感词、弱化暴力/政治/成人等描述，或改写为更中性、抽象的表达后重试。',
+      `原始信息: ${normalized}`,
+    ].join('。');
+  }
+
+  if (innerCode === 1019 && isSharkNotPass) {
+    return [
+      `Jimeng API error(${code}): 请求被风控/能力校验拦截（1019）`,
+      '这通常与账号或模型可用性有关，不一定是提示词问题。',
+      `原始信息: ${normalized}`,
+    ].join('。');
+  }
+
+  return `Jimeng API error(${code}): ${normalized}`;
+}
+
 function mapRatioFromSize(width?: number, height?: number): string | undefined {
   if (!width || !height) return undefined;
   const ratio = width / height;
@@ -100,7 +127,7 @@ async function parseJimengResponse(response: Response): Promise<JsonRecord> {
   const code = result.code;
   if (typeof code === 'number' && code !== 0) {
     const message = String(result.message ?? 'Jimeng API returned an error');
-    throw new Error(`Jimeng API error(${code}): ${message}`);
+    throw new Error(formatJimengBusinessError(code, message));
   }
 
   return result;
@@ -209,18 +236,19 @@ export class JimengVideoProvider implements VideoProvider {
     for (let attempt = 0; attempt < endpointCandidates.length; attempt++) {
       endpoint = endpointCandidates[attempt];
       let response: Response;
+      const requestBody = {
+        prompt: request.prompt,
+        model: request.model,
+        duration: request.duration ?? 5,
+        resolution: request.resolution ?? '720p',
+        ratio: request.ratio ?? '16:9',
+        ...(mediaInputs.length > 0 ? { file_paths: mediaInputs.slice(0, 2) } : {}),
+      };
       try {
         response = await fetch(endpoint, {
           method: 'POST',
           headers: getAuthHeaders(),
-          body: JSON.stringify({
-            prompt: request.prompt,
-            model: request.model,
-            duration: request.duration ?? 5,
-            resolution: request.resolution ?? '720p',
-            ratio: request.ratio ?? '16:9',
-            ...(mediaInputs.length > 0 ? { file_paths: mediaInputs.slice(0, 2) } : {}),
-          }),
+          body: JSON.stringify(requestBody),
         });
       } catch (error) {
         lastError = error;
@@ -230,6 +258,14 @@ export class JimengVideoProvider implements VideoProvider {
         data = await parseJimengResponse(response);
         break;
       } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const isSeedanceModel = request.model.includes('seedance-2.0');
+        const isSharkNotPass = errorMessage.toLowerCase().includes('shark not pass');
+        if (isSeedanceModel && isSharkNotPass) {
+          throw new Error(
+            'Jimeng Seedance 模型不可用：当前账号/令牌未通过该模型能力校验（1019）。请切换到 jimeng-video-3.0/3.0-fast，或更换已开通 Seedance 的账号后重试。'
+          );
+        }
         lastError = error;
         const canRetry = attempt < endpointCandidates.length - 1 && shouldRetryWithDirectEndpoint(error, endpoint);
         if (canRetry) continue;

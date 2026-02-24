@@ -1804,6 +1804,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
               onUpdateItem={updateItem}
               onPortMouseDown={handlePortMouseDown}
               onOpenApiSettings={openApiSettings}
+              onGenerationError={(message) => showToast(message, 'error')}
               onSplitToDisplay={splitToDisplayNode}
               onEmitProcessedImageResult={emitProcessedImageResult}
               highlightedPort={snapTarget?.nodeId === item.id ? snapTarget.port : undefined}
