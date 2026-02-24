@@ -151,7 +151,7 @@ export class TextLLMService {
   }
 
   private shouldTryNext(status: number): boolean {
-    // 对接口不兼容类错误进行降级重试，鉴权错误直接停止
+    // Retry fallback on recoverable endpoint errors; stop on auth/rate-limit errors.
     if (status === 401 || status === 403) return false;
     if (status === 429) return false;
     if (status >= 500) return true;

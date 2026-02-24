@@ -45,11 +45,10 @@ import { useWorkflowModal } from '@/hooks/libraries/useWorkflowModal';
 import { applyWorkflowToCanvas } from '@/lib/libraries/workflowLibrary';
 import { initSeedream } from '@/services/seedream';
 import { syncTargetFromSource } from '@/lib/canvas/connectionSync';
-import { extractVideoGenInputs, shouldUpdateVideoGen, buildUpdatedVideoGen } from '@/lib/utils/videoGenSync';
+import { extractVideoGenInputs, shouldUpdateVideoGen, buildUpdatedVideoGen, composeVideoImageInputs } from '@/lib/utils/videoGenSync';
 import { buildGuideLabelText } from '@/lib/canvas/alignmentGuideLabels';
 import { getInputPortPosition, getOutputPortPosition } from '@/lib/canvas/portPosition';
 import { createCanvasItem, getDefaultNodeSize } from '@/lib/nodes/nodeDefaults';
-import { migrateLegacyItem } from '@/lib/utils/itemMigrations';
 import {
   PUBLIC_ASSETS,
   inferCategoryFromItem,
@@ -119,7 +118,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
   const [containerSize, setContainerSize] = useState({ width: window.innerWidth, height: window.innerHeight });
   const [minimapVisible, setMinimapVisible] = useState(true);
   const [groupFramePadding, setGroupFramePadding] = useState<Record<string, { left: number; top: number; right: number; bottom: number }>>({});
-  const [items, setItems] = useState<CanvasItem[]>(() => initialItems.map(migrateLegacyItem));
+  const [items, setItems] = useState<CanvasItem[]>(() => initialItems);
   const [connections, setConnections] = useState<Connection[]>(initialConnections);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
@@ -312,7 +311,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
 
 
         if (item.type === 'image-gen') {
-          // Accumulate all connected images (inputImageUrl)
+          // Accumulate all connected images
           const imageRefs: string[] = [];
 
           inbound.forEach(conn => {
@@ -336,17 +335,16 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
           const refConn = inbound.find(conn => !conn.targetPort || conn.targetPort === 'input');
           const seed = refConn ? sourceTextById.get(refConn.sourceId) : undefined;
 
-          // Determine single inputImageUrl for backward compatibility / preview
           const firstImage = uniqueRefs[0];
+          const prevPrimaryImage = prevRefs[0];
 
-          if (!refsChanged && (item.inputImageUrl === firstImage) && (item.prompt === seed || !seed)) {
+          if (!refsChanged && (prevPrimaryImage === firstImage) && (item.prompt === seed || !seed)) {
             return item;
           }
 
           changed = true;
           return {
             ...item,
-            inputImageUrl: firstImage,
             inputImages: uniqueRefs.map((url, index) => ({ id: `img-${index}`, url })),
             ...(seed ? { prompt: seed } : {}),
             sourceId: refConn?.sourceId, // Keep tracking primary source ID if needed
@@ -360,7 +358,6 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
 
 
           let nextInputVideoUrl: string | undefined;
-          let nextInputImageUrl: string | undefined;
           const nextInputImages: string[] = [];
 
 
@@ -387,7 +384,6 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
               if (isVideo) {
                 if (!nextInputVideoUrl) nextInputVideoUrl = media;
               } else {
-                if (!nextInputImageUrl) nextInputImageUrl = media;
                 nextInputImages.push(media);
               }
             }
@@ -417,7 +413,6 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
 
           // Media update check
           const vidChanged = item.inputVideoUrl !== nextInputVideoUrl;
-          const imgChanged = item.inputImageUrl !== nextInputImageUrl;
 
           const prevImages = item.inputImages?.map(i => i.url) || [];
           const uniqueImages = Array.from(new Set(nextInputImages));
@@ -430,7 +425,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
           // The previous code: `return { ...item, prompt: seed }`. It ENFORCES sync.
 
           // To be safe and consistent with previous behavior:
-          if (!vidChanged && !imgChanged && !listChanged && !promptChanged && item.sourceId === primarySourceId) {
+          if (!vidChanged && !listChanged && !promptChanged && item.sourceId === primarySourceId) {
             return item;
           }
 
@@ -440,7 +435,6 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
             sourceId: primarySourceId,
             prompt: seed, // Enforcing sync as per original logic
             inputVideoUrl: nextInputVideoUrl,
-            inputImageUrl: nextInputImageUrl,
             inputImages: uniqueImages.map((url, i) => ({ id: `img-${i}`, url })),
           };
         }
@@ -717,7 +711,9 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
       extras: {
         label: `Shot #${shot.shotNumber} · ${shot.sceneLabel}`,
         prompt: shot.visualDescription || shot.contentDescription || '',
-        ...(shot.firstFrameImage ? { inputImageUrl: shot.firstFrameImage } : {}),
+        ...(shot.firstFrameImage
+          ? composeVideoImageInputs(shot.firstFrameImage, [], `shot-${shot.id}`)
+          : {}),
       },
     });
 
@@ -769,7 +765,9 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
         extras: {
           label: `Shot #${shot.shotNumber} · ${shot.sceneLabel}`,
           prompt: shot.visualDescription || shot.contentDescription || '',
-          ...(shot.firstFrameImage ? { inputImageUrl: shot.firstFrameImage } : {}),
+          ...(shot.firstFrameImage
+            ? composeVideoImageInputs(shot.firstFrameImage, [], `shot-${shot.id}`)
+            : {}),
         },
       });
       newNodes.push(node);
@@ -1382,8 +1380,7 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
 
       const validLineStyles = new Set<LineStyle>(['solid', 'dashed', 'dotted', 'bezier', 'step']);
       const nextItems = rawItems
-        .filter(item => item && typeof item.id === 'string')
-        .map(item => migrateLegacyItem(item));
+        .filter(item => item && typeof item.id === 'string');
       const nextConnections = rawConnections
         .filter(conn => conn && typeof conn.sourceId === 'string' && typeof conn.targetId === 'string')
         .map((conn, idx) => ({

@@ -124,7 +124,6 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
           activeImageIndex={item.imageActiveIndex}
           isCollapsed={item.imageCollapsed}
           imageAspectLockAxis={item.imageAspectLockAxis}
-          inputImageUrl={item.inputImageUrl}
           inputImages={item.inputImages}
           onPromptChange={handlePromptChange}
           onGenerate={handleGenerate}
@@ -158,7 +157,6 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
           status={item.status}
           // progress prop not supported on TextGenNode
           generatedText={item.content}
-          inputImageUrl={item.inputImageUrl}
           inputImages={item.inputImages}
           inputVideoUrl={item.inputVideoUrl}
           onPromptChange={handlePromptChange}
@@ -370,8 +368,7 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
   const renderContent = () => {
     switch (item.type) {
       case 'video':
-        // Safe cast as we are in case 'video'
-        const videoItem = item as Extract<CanvasItemType, { type: 'video' }>;
+        const videoItem = item as import('@/types').DisplayItem;
         return (
           <SimpleVideoNode
             id={item.id}
@@ -383,7 +380,7 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
         );
 
       case 'image':
-        const imageItem = item as Extract<CanvasItemType, { type: 'image' }>;
+        const imageItem = item as import('@/types').DisplayItem;
         return (
           <SimpleImageNode
             id={item.id}

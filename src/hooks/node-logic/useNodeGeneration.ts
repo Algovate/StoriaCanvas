@@ -3,7 +3,7 @@ import { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
 import { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
 import { TextGenerateEvent } from '../../components/nodes/TextGenNode';
 import { TextGenItem } from '../../types';
-import { getOrInitJimeng } from '../../services/jimeng';
+import { getOrInitSeedance } from '../../services/seedance';
 import { DEFAULT_TEXT_LLM_MODEL, getOrInitTextLLM } from '../../services/textllm';
 import {
     computeSizeFromReference,
@@ -13,6 +13,7 @@ import {
     normalizeDurationSeconds,
     VIDEO_GENERATE_SIZE_CONSTRAINTS,
 } from '@/lib/canvas/mediaSizing';
+import { getVideoGenRequestInputs } from '@/lib/utils/videoGenSync';
 
 const DEFAULT_TEXT_SYSTEM_PROMPT =
     'You are a helpful writing assistant. Follow the user instruction exactly, keep the same language as the user, and do not force any fixed template unless explicitly requested.';
@@ -95,7 +96,7 @@ export const useNodeGeneration = (
             duration: event.duration,
             videoQuality: event.quality,
             // Persist the selected model so Run Group (nodeExecutors) also picks it up
-            modelProvider: event.modelOption.provider,
+            modelProvider: 'volcengine',
             modelId: event.modelOption.model,
         });
 
@@ -109,51 +110,27 @@ export const useNodeGeneration = (
         }, 1200);
 
         try {
-            const jimeng = getOrInitJimeng();
+            const seedance = getOrInitSeedance(event.modelOption.model);
 
             // Safe access for video generation properties
-            const isVideoGen = item.type === 'video-gen';
-            const firstFrameUrl = isVideoGen ? (item.videoFirstFrameUrl || item.inputImageUrl) : undefined;
-            const lastFrameUrl = isVideoGen ? item.videoLastFrameUrl : undefined;
-
-            const referenceImageUrls = (item as any).videoReferenceImageUrls && (item as any).videoReferenceImageUrls.length > 0
-                ? (item as any).videoReferenceImageUrls
-                : undefined;
+            const videoInputs = item.type === 'video-gen'
+                ? getVideoGenRequestInputs(item)
+                : {};
 
             const inputDuration = 'duration' in item ? item.duration : undefined;
 
-            // Determine reference_type: explicit selection takes priority, else auto-infer from materials
-            let referenceType: 'omni' | 'first_last_frame' | 'smart_multi_frame' | 'subject' | undefined;
-            if (event.referenceType) {
-                referenceType = event.referenceType;
-            } else {
-                const hasMaterials = !!(firstFrameUrl || lastFrameUrl || (referenceImageUrls && referenceImageUrls.length > 0));
-                if (hasMaterials) {
-                    if (firstFrameUrl || lastFrameUrl) {
-                        referenceType = 'first_last_frame';
-                    } else if (referenceImageUrls && referenceImageUrls.length > 1) {
-                        referenceType = 'smart_multi_frame';
-                    } else {
-                        referenceType = 'omni';
-                    }
-                }
-            }
-
-            const modelApiName = event.modelOption.model;
-
-            const result = await jimeng.generateVideo({
+            const result = await seedance.generateVideo({
                 prompt: event.prompt,
-                firstFrameUrl,
-                lastFrameUrl,
-                referenceImageUrls,
+                firstFrameUrl: videoInputs.firstFrameUrl,
+                lastFrameUrl: videoInputs.lastFrameUrl,
+                referenceImageUrls: videoInputs.referenceImageUrls,
                 duration: event.duration || inputDuration || 5,
-                model: modelApiName,
-                reference_type: referenceType,
-                aspect_ratio: '16:9',
+                resolution: event.quality || '720p',
+                ratio: '16:9',
             });
 
             if (!result.videoUrl) {
-                throw new Error('Jimeng returned empty video url');
+                throw new Error('Seedance returned empty video url');
             }
 
             clearInterval(timer);
@@ -209,9 +186,6 @@ export const useNodeGeneration = (
                 const textItem = item as TextGenItem;
                 const inputImages: string[] = [];
 
-                if (textItem.inputImageUrl) {
-                    inputImages.push(textItem.inputImageUrl);
-                }
                 if (textItem.inputImages && textItem.inputImages.length > 0) {
                     textItem.inputImages.forEach((img: { url: string }) => {
                         if (img.url && !inputImages.includes(img.url)) {

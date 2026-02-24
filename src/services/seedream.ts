@@ -10,6 +10,7 @@ export interface SeedreamConfig {
 
 export interface SeedreamRequest {
   prompt: string;
+  model?: string;
   negative_prompt?: string;
   image?: string;
   n?: number;
@@ -53,7 +54,7 @@ export class SeedreamService {
       const size = this.resolveImageSize(request.width, request.height);
 
       const body = {
-        model: this.config.model,
+        model: request.model || this.config.model,
         prompt: request.prompt,
         ...(request.image ? { image: request.image } : {}),
         size,
@@ -65,7 +66,7 @@ export class SeedreamService {
       console.log('[Seedream] Request payload keys:', Object.keys(body));
       if (body.image) console.log('[Seedream] Image present, length:', body.image.length);
 
-      // Ark OpenAI 兼容图像生成接口
+      // Ark image generation endpoint
       const response = await fetch(`${endpoint}/api/v3/images/generations`, {
         method: 'POST',
         headers: {

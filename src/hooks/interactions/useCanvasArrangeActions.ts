@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction, RefObject } from 'react';
 import { CanvasItem, Connection } from '@/types';
+import { clearVideoImageInputs } from '@/lib/utils/videoGenSync';
 
 interface UseCanvasArrangeActionsOptions {
   items: CanvasItem[];
@@ -123,12 +124,7 @@ export function useCanvasArrangeActions({
     const selectedNode = items.find(item => item.id === selectedIds[0]);
     if (!selectedNode || selectedNode.type !== 'video-gen') return;
     pushHistory();
-    updateItem(selectedNode.id, {
-      inputImageUrl: undefined,
-      videoFirstFrameUrl: undefined,
-      videoLastFrameUrl: undefined,
-      videoReferenceImageUrls: [],
-    });
+    updateItem(selectedNode.id, clearVideoImageInputs());
   }, [selectedIds, items, pushHistory, updateItem]);
 
   const alignSelected = useCallback((mode: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {

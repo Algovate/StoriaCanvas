@@ -1,4 +1,4 @@
-import { CanvasItem, VideoGenItem } from '@/types';
+import type { CanvasItem, VideoGenItem } from '@/types';
 
 interface MediaTypeClassification {
     isVideo: boolean;
@@ -13,6 +13,73 @@ interface VideoGenInputs {
     lastFrameUrl?: string;
     referenceImages: string[];
 }
+
+export const composeVideoImageInputs = (
+    firstFrameUrl?: string,
+    referenceImageUrls: string[] = [],
+    idPrefix = 'ref',
+): {
+    videoFirstFrameUrl?: string;
+    videoReferenceImageUrls: string[];
+    inputImages: Array<{ id: string; url: string }>;
+} => {
+    const refs = Array.from(new Set(referenceImageUrls.filter(Boolean)));
+    const inputImages: Array<{ id: string; url: string }> = [];
+    if (firstFrameUrl) inputImages.push({ id: `${idPrefix}-first`, url: firstFrameUrl });
+    refs.forEach((url, index) => {
+        inputImages.push({ id: `${idPrefix}-${index}`, url });
+    });
+    return {
+        videoFirstFrameUrl: firstFrameUrl,
+        videoReferenceImageUrls: refs,
+        inputImages,
+    };
+};
+
+export const clearVideoImageInputs = (): Pick<
+    VideoGenItem,
+    'inputImages' | 'videoFirstFrameUrl' | 'videoLastFrameUrl' | 'videoReferenceImageUrls'
+> => ({
+    inputImages: [],
+    videoFirstFrameUrl: undefined,
+    videoLastFrameUrl: undefined,
+    videoReferenceImageUrls: [],
+});
+
+export const getVideoGenRequestInputs = (
+    item: Pick<VideoGenItem, 'videoFirstFrameUrl' | 'videoLastFrameUrl' | 'videoReferenceImageUrls'>,
+): {
+    firstFrameUrl?: string;
+    lastFrameUrl?: string;
+    referenceImageUrls?: string[];
+} => ({
+    firstFrameUrl: item.videoFirstFrameUrl,
+    lastFrameUrl: item.videoLastFrameUrl,
+    referenceImageUrls: item.videoReferenceImageUrls?.length ? item.videoReferenceImageUrls : undefined,
+});
+
+const areSameStringLists = (a: string[], b: string[]): boolean =>
+    a.length === b.length && a.every((value, index) => value === b[index]);
+
+const getInputImageUrls = (item: VideoGenItem): string[] =>
+    (item.inputImages || []).map((entry) => entry.url).filter(Boolean);
+
+export const hasVideoImageInputsChanged = (
+    item: VideoGenItem,
+    inputs: Pick<VideoGenInputs, 'firstFrameUrl' | 'lastFrameUrl' | 'referenceImages'>,
+): boolean => {
+    const normalizedNext = composeVideoImageInputs(inputs.firstFrameUrl, inputs.referenceImages);
+    const prevRefs = item.videoReferenceImageUrls || [];
+    const prevImageUrls = getInputImageUrls(item);
+    const nextImageUrls = normalizedNext.inputImages.map((entry) => entry.url);
+
+    const firstFrameChanged = item.videoFirstFrameUrl !== normalizedNext.videoFirstFrameUrl;
+    const lastFrameChanged = item.videoLastFrameUrl !== inputs.lastFrameUrl;
+    const refsChanged = !areSameStringLists(prevRefs, normalizedNext.videoReferenceImageUrls);
+    const inputImagesChanged = !areSameStringLists(prevImageUrls, nextImageUrls);
+
+    return firstFrameChanged || lastFrameChanged || refsChanged || inputImagesChanged;
+};
 
 const VIDEO_TYPES = new Set<CanvasItem['type']>(['video', 'video-gen', 'video-display', 'video-editor']);
 const AUDIO_TYPES = new Set<CanvasItem['type']>(['audio-display']);
@@ -94,22 +161,12 @@ export const shouldUpdateVideoGen = (
     inputs: VideoGenInputs,
     seedText: string | undefined
 ): boolean => {
-    const uniqueRefs = Array.from(new Set(inputs.referenceImages));
-    const prevRefs = item.videoReferenceImageUrls || [];
-
     const vChanged = item.inputVideoUrl !== inputs.videoUrl;
     const aChanged = item.inputAudioUrl !== inputs.audioUrl;
-    const ffChanged = item.videoFirstFrameUrl !== inputs.firstFrameUrl;
-    const lfChanged = item.videoLastFrameUrl !== inputs.lastFrameUrl;
-    const refsChanged = prevRefs.length !== uniqueRefs.length || !prevRefs.every((u, i) => u === uniqueRefs[i]);
-    const promptChanged = seedText && item.prompt !== seedText;
-    const hasLegacyField = item.inputImageUrl !== undefined;
+    const imageInputsChanged = hasVideoImageInputsChanged(item, inputs);
+    const promptChanged = !!seedText && item.prompt !== seedText;
 
-    const allImageUrls = inputs.firstFrameUrl ? [inputs.firstFrameUrl, ...uniqueRefs] : uniqueRefs;
-    const prevInputImagesLength = item.inputImages?.length || 0;
-    const inputImagesChanged = prevInputImagesLength !== allImageUrls.length;
-
-    return vChanged || aChanged || ffChanged || lfChanged || refsChanged || promptChanged || hasLegacyField || inputImagesChanged;
+    return vChanged || aChanged || imageInputsChanged || promptChanged;
 };
 
 /**
@@ -120,20 +177,16 @@ export const buildUpdatedVideoGen = (
     inputs: VideoGenInputs,
     seedText: string | undefined
 ): VideoGenItem => {
-    const uniqueRefs = Array.from(new Set(inputs.referenceImages));
-    const allImageUrls: string[] = [];
-    if (inputs.firstFrameUrl) allImageUrls.push(inputs.firstFrameUrl);
-    allImageUrls.push(...uniqueRefs);
+    const videoImageInputs = composeVideoImageInputs(inputs.firstFrameUrl, inputs.referenceImages);
 
     return {
         ...item,
         inputVideoUrl: inputs.videoUrl,
         inputAudioUrl: inputs.audioUrl,
-        videoFirstFrameUrl: inputs.firstFrameUrl,
+        videoFirstFrameUrl: videoImageInputs.videoFirstFrameUrl,
         videoLastFrameUrl: inputs.lastFrameUrl,
-        videoReferenceImageUrls: uniqueRefs,
-        inputImages: allImageUrls.map((url, i) => ({ id: `ref-${i}`, url })),
-        inputImageUrl: undefined, // Clear legacy field
+        videoReferenceImageUrls: videoImageInputs.videoReferenceImageUrls,
+        inputImages: videoImageInputs.inputImages,
         prompt: seedText || item.prompt,
     };
 };

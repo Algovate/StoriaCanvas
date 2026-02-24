@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CONFIG } from '../../config/constants';
-import { getOrInitJimeng } from '../../services/jimeng';
+import { getSeedream } from '../../services/seedream';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { applyLensComboPrompt, optimizeImagePrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationStatus } from '../../types';
@@ -18,7 +17,6 @@ import {
   extractImageUrlsFromResponse,
 } from './nodePresets';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
-import { urlToBase64 } from '@/lib/utils/imageUtils';
 import { NodeDropdown } from './NodeDropdown';
 import './NodeDropdown.css';
 import './ImageGenNode.css';
@@ -44,7 +42,6 @@ interface ImageGenNodeProps {
   activeImageIndex?: number;
   isCollapsed?: boolean;
   imageAspectLockAxis?: AspectFitAxis;
-  inputImageUrl?: string;
   inputImages?: Array<{ id: string; url: string }>;
   onPromptChange: (prompt: string) => void;
   onGenerate: (event: ImageGenerateEvent) => void;
@@ -58,7 +55,7 @@ interface ImageGenNodeProps {
     width?: number;
     height?: number;
     imageAspectLockAxis?: AspectFitAxis;
-    modelProvider?: 'jimeng' | 'volcengine';
+    modelProvider?: 'volcengine';
     modelId?: string;
   }) => void;
   onOpenSettings?: () => void;
@@ -78,7 +75,6 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   activeImageIndex = 0,
   isCollapsed = true,
   imageAspectLockAxis = 'auto',
-  inputImageUrl,
   inputImages,
   onPromptChange,
   onGenerate,
@@ -126,11 +122,12 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
 
   const isGenerating = status === 'generating';
   const showComposer = isSelected && selectedCount === 1;
+  const primaryInputImage = inputImages?.[0]?.url;
   const normalizedImageUrls = imageUrls.filter((u): u is string => typeof u === 'string' && u.length > 0);
   const hasGeneratedImages = normalizedImageUrls.length > 0;
   const previewImageUrl = hasGeneratedImages
     ? normalizedImageUrls[Math.max(0, Math.min(activeImageIndex, normalizedImageUrls.length - 1))]
-    : (generatedImageUrl || inputImageUrl);
+    : (generatedImageUrl || primaryInputImage);
   const imageCount = hasGeneratedImages ? normalizedImageUrls.length : 0;
   const safeActiveIndex = Math.max(0, Math.min(activeImageIndex, Math.max(0, imageCount - 1)));
   const expandedGridImages = normalizedImageUrls.slice(0, 4);
@@ -224,49 +221,27 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
     onGenerate({ phase: 'start' });
 
     try {
-      const jimeng = getOrInitJimeng();
+      const seedream = getSeedream();
+      if (!seedream) {
+        throw new Error('API Key 未配置或对应服务未初始化');
+      }
 
       // 解析图片尺寸
       const { width, height } = IMAGE_SIZE_MAP[sizeMode];
       const requestPrompt = useLensCombo
-        ? applyLensComboPrompt(localPrompt, !!inputImageUrl)
+        ? applyLensComboPrompt(localPrompt, !!primaryInputImage)
         : localPrompt;
 
-      let base64Image: string | undefined;
-      if (inputImageUrl) {
-        try {
-          const dataUri = await urlToBase64(inputImageUrl);
-          // Some APIs want full data URI, others want stripped base64.
-          // Seedream typically wants stripped base64? OR just data URI.
-          // Trying standard data URI mostly works, but let's check.
-          // Volcengine Ark usually takes "image" as base64 string.
-          // Let's assume passed as is for now if it works, or stripped if docs say so.
-          // Common practice for "image" field is just the base64 string.
-          // stripBase64Prefix(dataUri)
-          // Let's safe bet: send full data URI first, if fail, strip.
-          // Actually, OpenAI compatible APIs usually take base64 or URL.
-          // If URL, it must be public. If blob, must be base64.
-          // Let's try sending just the base64 part.
-          // base64Image = stripBase64Prefix(dataUri);
-          // TRY 2: The API complained "invalid url specified". 
-          // This suggests it might expect a URL. A Data URI is a valid URL scheme.
-          // Let's try sending the full Data URI.
-          base64Image = dataUri;
-        } catch (e) {
-          console.error('Failed to process reference image', e);
-        }
-      }
-
-      const jimengAspectRatio = sizeMode === 'auto-2k' ? '1:1' : sizeMode;
-
-      const result = await jimeng.generateImage({
+      const result = await seedream.generateImage({
         prompt: requestPrompt,
-        image: base64Image,
+        image: primaryInputImage || undefined,
         model: selectedModel.model,
-        aspect_ratio: jimengAspectRatio,
+        n: localBatchCount,
+        width,
+        height,
       });
 
-      const imageUrls = result.imageUrls || [];
+      const imageUrls = extractImageUrlsFromResponse(result);
 
       const imageUrl = imageUrls[0];
       if (imageUrl) {
@@ -282,9 +257,13 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
       }
     } catch (error) {
       console.error('Image generation error:', error);
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('API Key 未配置')) {
+        onOpenSettings?.();
+      }
       onGenerate({
         phase: 'error',
-        reason: error instanceof Error ? error.message : 'unknown error',
+        reason: message || 'unknown error',
       });
     }
   };
@@ -499,22 +478,19 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               )}
             </div>
 
-            {/* Batch count — jimeng always returns 4 images, so hide for jimeng */}
-            {selectedModel.provider !== 'jimeng' && (
-              <NodeDropdown
-                chipClassName="image-gen-chip image-gen-chip-count"
-                itemClassName="image-gen-model-item"
-                value={localBatchCount}
-                label={`${localBatchCount}x`}
-                options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
-                onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
-                title="批量数量"
-                isOpen={openMenu === 'batch'}
-                onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
-                onClose={() => setOpenMenu(null)}
-                wrapperClassName="image-gen-settings-trigger"
-              />
-            )}
+            <NodeDropdown
+              chipClassName="image-gen-chip image-gen-chip-count"
+              itemClassName="image-gen-model-item"
+              value={localBatchCount}
+              label={`${localBatchCount}x`}
+              options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
+              onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
+              title="批量数量"
+              isOpen={openMenu === 'batch'}
+              onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
+              onClose={() => setOpenMenu(null)}
+              wrapperClassName="image-gen-settings-trigger"
+            />
 
             <button
               className={`image-gen-chip ${useLensCombo ? 'active' : ''}`}
@@ -562,7 +538,6 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
 
           {/* Reference Image Preview */}
           <ReferenceImageList
-            inputImageUrl={inputImageUrl}
             inputImages={inputImages}
             onDragStart={preventNativeDrag}
           />

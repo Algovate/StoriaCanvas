@@ -1,4 +1,4 @@
-import { CanvasItem, Point } from '@/types';
+import type { CanvasItem, Point } from '@/types';
 
 const PORT_CENTER_OFFSET = 18;
 
@@ -7,13 +7,7 @@ export const getOutputPortPosition = (node: CanvasItem): Point => ({
   y: node.y + node.height / 2,
 });
 
-export const getInputPortY = (node: CanvasItem, portName: string): number => {
-  if (node.type === 'video-gen') {
-    // Single input port is centered
-    if (portName === 'input') return node.y + node.height / 2;
-    // Legacy ports support (optional, can remove if we are sure no old nodes use them, but safer to keep for now or just default to center)
-    return node.y + node.height / 2;
-  }
+export const getInputPortY = (node: CanvasItem, _portName: string): number => {
   return node.y + node.height / 2;
 };
 

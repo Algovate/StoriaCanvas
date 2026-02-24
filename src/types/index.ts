@@ -115,18 +115,15 @@ export interface ImageGenItem extends BaseCanvasItem {
   url?: string;
   thumbnail?: string;
   // specialized
-  inputImageUrl?: string;
   inputImages?: Array<{ id: string; url: string }>;
   imageBatchCount?: 1 | 2 | 3 | 4;
   imageUrls?: string[];
   imageActiveIndex?: number;
   imageCollapsed?: boolean;
   /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: 'jimeng' | 'volcengine';
+  modelProvider?: 'volcengine';
   /** API model string as sent to the provider */
   modelId?: string;
-  /** @deprecated Use modelProvider + modelId instead. Kept for backward compatibility with saved canvas data. */
-  modelName?: string;
 }
 
 export interface VideoGenItem extends BaseCanvasItem {
@@ -142,16 +139,13 @@ export interface VideoGenItem extends BaseCanvasItem {
   videoFirstFrameUrl?: string; // input for video gen
   videoLastFrameUrl?: string;
   videoReferenceImageUrls?: string[];
-  inputImageUrl?: string; // reference (deprecated)
   inputImages?: Array<{ id: string; url: string }>; // unified image inputs
   inputVideoUrl?: string; // video-to-video
   inputAudioUrl?: string; // audio-reactive
   /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: 'jimeng' | 'volcengine';
+  modelProvider?: 'volcengine';
   /** API model string as sent to the provider */
   modelId?: string;
-  /** @deprecated Use modelProvider + modelId instead. Kept for backward compatibility with saved canvas data. */
-  modelName?: string;
 }
 
 export interface TextGenItem extends BaseCanvasItem {
@@ -159,7 +153,6 @@ export interface TextGenItem extends BaseCanvasItem {
   prompt?: string;
   status?: GenerationStatus;
   content?: string;
-  inputImageUrl?: string;
   inputImages?: Array<{ id: string; url: string }>;
   inputVideoUrl?: string;
 }
@@ -273,12 +266,6 @@ export interface DisplayItem extends BaseCanvasItem {
   imageOutpaintOffsetY?: number;
 }
 
-// Fallback for types not strictly defined yet or to ease migration
-export interface GenericItem extends BaseCanvasItem {
-  type: Exclude<NodeType, 'image-gen' | 'video-gen' | 'text-gen' | 'text-editor' | 'storyboard' | 'table' | 'text' | 'image-editor' | 'video-editor' | 'image-display' | 'video-display' | 'audio-display' | 'image' | 'video' | 'shape' | 'character' | 'scene'>;
-  [key: string]: any;
-}
-
 export type CanvasItem =
   | ImageGenItem
   | VideoGenItem
@@ -291,8 +278,7 @@ export type CanvasItem =
   | VideoEditorItem
   | CharacterItem
   | SceneItem
-  | DisplayItem
-  | GenericItem;
+  | DisplayItem;
 
 export interface ViewportState {
   scale: number;

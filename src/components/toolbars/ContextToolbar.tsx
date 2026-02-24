@@ -69,7 +69,7 @@ export const ContextToolbar: React.FC<ContextToolbarProps> = ({
   const canClearVideoInput =
     single?.type === 'video-gen' &&
     !!(
-      single.inputImageUrl ||
+      (single.inputImages && single.inputImages.length > 0) ||
       single.videoFirstFrameUrl ||
       single.videoLastFrameUrl ||
       (single.videoReferenceImageUrls && single.videoReferenceImageUrls.length > 0)

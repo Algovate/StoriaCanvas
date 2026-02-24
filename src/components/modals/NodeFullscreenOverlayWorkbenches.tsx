@@ -218,11 +218,10 @@ export const TextGenWorkbench: React.FC<TextGenWorkbenchProps> = ({
       <div className="text-gen-workbench-section">
         <div className="text-gen-workbench-section-title">Inputs</div>
         <div className="text-gen-workbench-input-grid">
-          <div><strong>Image inputs:</strong> {item.inputImages?.length || (item.inputImageUrl ? 1 : 0)}</div>
+          <div><strong>Image inputs:</strong> {item.inputImages?.length || 0}</div>
           <div><strong>Video input:</strong> {item.inputVideoUrl ? 'Connected' : 'None'}</div>
         </div>
         <ReferenceImageList
-          inputImageUrl={item.inputImageUrl}
           inputImages={item.inputImages}
           inputVideoUrl={item.inputVideoUrl}
           onDragStart={(e) => e.preventDefault()}

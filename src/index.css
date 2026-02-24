@@ -28,7 +28,7 @@
   --radius-round: 50%;
   --radius-pill: 999px;
 
-  /* Node Specific (migrated from NodeTheme) */
+  /* Node specific */
   --node-text-primary: #f3f4f6;
   --node-text-secondary: rgba(255, 255, 255, 0.82);
   --node-text-muted: rgba(255, 255, 255, 0.58);

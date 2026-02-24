@@ -210,7 +210,7 @@ export const NodeMenu: React.FC<NodeMenuProps> = ({
 
       <div className="node-menu-items">
         {filteredItems.length === 0 ? (
-          <div className="node-menu-empty">当前端口没有可创建的兼容节点</div>
+          <div className="node-menu-empty">当前端口没有可创建的节点</div>
         ) : (
           filteredItems.map((item) => (
             <button

@@ -5,6 +5,7 @@ import { getNodeMediaUrl, syncTargetFromSource } from '@/lib/canvas/connectionSy
 import { getNodeMenuAllowedTypes, getNodeMenuPortHints } from '@/lib/nodes/nodeMenuRules';
 import { getDefaultNodeSize } from '@/lib/nodes/nodeDefaults';
 import { getItemUrl, getItemThumbnail, getItemContent, getItemPrompt } from '@/lib/canvas/canvasItemHelpers';
+import { composeVideoImageInputs } from '@/lib/utils/videoGenSync';
 
 export interface NodeMenuState {
   isOpen: boolean;
@@ -230,12 +231,14 @@ export function useConnectionInteractions({
           }
         }
         if (nodeType === 'image-gen') {
-          extras.inputImageUrl = sourceMedia;
+          extras.inputImages = [{ id: sourceNodeId, url: sourceMedia }];
           extras.thumbnail = sourceMedia;
         }
         if (nodeType === 'video-gen') {
-          extras.inputImageUrl = sourceMedia;
-          extras.videoFirstFrameUrl = sourceMedia;
+          const videoImageInputs = composeVideoImageInputs(sourceMedia, [], sourceNodeId);
+          extras.inputImages = videoImageInputs.inputImages;
+          extras.videoFirstFrameUrl = videoImageInputs.videoFirstFrameUrl;
+          extras.videoReferenceImageUrls = videoImageInputs.videoReferenceImageUrls;
           extras.thumbnail = sourceMedia;
         }
       }

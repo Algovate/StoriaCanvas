@@ -19,7 +19,6 @@ interface TextGenNodeProps {
   status?: GenerationStatus;
   progress?: number;
   generatedText?: string;
-  inputImageUrl?: string;
   inputImages?: Array<{ id: string; url: string }>;
   inputVideoUrl?: string;
   onPromptChange: (prompt: string) => void;
@@ -33,7 +32,6 @@ export const TextGenNode: React.FC<TextGenNodeProps> = ({
   prompt = '',
   status = 'idle',
   generatedText,
-  inputImageUrl,
   inputImages,
   inputVideoUrl,
   onPromptChange,
@@ -51,7 +49,7 @@ export const TextGenNode: React.FC<TextGenNodeProps> = ({
 
   const { placement: composerPlacement, nodeRef, composerRef } = useFloatingComposerPlacement({
     isActive: showComposer,
-    deps: [localPrompt, isGenerating, inputImageUrl, inputImages, inputVideoUrl],
+    deps: [localPrompt, isGenerating, inputImages, inputVideoUrl],
   });
 
   // const previewText = useMemo(() => (generatedText || '').trim(), [generatedText]);
@@ -82,7 +80,7 @@ export const TextGenNode: React.FC<TextGenNodeProps> = ({
   const renderEmptyState = () => {
     if (isGenerating) return 'Generating...';
     if (inputVideoUrl) return 'Video Linked';
-    if (inputImageUrl || (inputImages && inputImages.length > 0)) return 'Image Linked';
+    if (inputImages && inputImages.length > 0) return 'Image Linked';
     return 'Ready';
   };
 
@@ -162,7 +160,6 @@ export const TextGenNode: React.FC<TextGenNodeProps> = ({
 
           {/* Reference Media Preview (Images + Video) */}
           <ReferenceImageList
-            inputImageUrl={inputImageUrl}
             inputImages={inputImages}
             inputVideoUrl={inputVideoUrl}
             onDragStart={preventNativeDrag}

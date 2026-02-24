@@ -10,7 +10,7 @@ export const CREATIVE_PROMPTS = [
 // ---------------------------------------------------------------------------
 
 /** Which backend service handles the generation */
-export type ModelProvider = 'jimeng' | 'volcengine';
+export type ModelProvider = 'volcengine';
 
 /** Serializable reference to a specific model on a specific provider */
 export interface ModelRef {
@@ -29,42 +29,25 @@ export interface ModelOption extends ModelRef {
 // ---------------------------------------------------------------------------
 
 export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
-  { provider: 'jimeng', model: '图片 4.5', label: '图片 4.5' },
-  { provider: 'jimeng', model: '图片 4.1', label: '图片 4.1' },
-  { provider: 'jimeng', model: '图片 4.0', label: '图片 4.0' },
-  { provider: 'jimeng', model: '图片 3.1', label: '图片 3.1' },
-  { provider: 'jimeng', model: '图片 3.0', label: '图片 3.0' },
   { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
 ];
 
-export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'jimeng', model: '图片 4.1', label: '图片 4.1' };
+export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' };
 
 // ---------------------------------------------------------------------------
 // Video model options
 // ---------------------------------------------------------------------------
 
 export const VIDEO_MODEL_OPTIONS: ModelOption[] = [
-  { provider: 'jimeng', model: 'seedance_2.0', label: 'Seedance 2.0' },
-  { provider: 'jimeng', model: 'seedance_2.0_fast', label: 'Seedance 2.0 Fast' },
-  { provider: 'jimeng', model: 'seedance_1.5_pro', label: 'Seedance 1.5 Pro' },
+  { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' },
 ];
 
-export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'jimeng', model: 'seedance_2.0', label: 'Seedance 2.0' };
-
-// ---------------------------------------------------------------------------
-// Legacy string types (deprecated – kept for gradual migration only)
-// ---------------------------------------------------------------------------
-
-/** @deprecated Use ModelRef instead */
-export type ImageGenModel = '图片 4.5' | '图片 4.1' | '图片 4.0' | '图片 3.1' | '图片 3.0';
-/** @deprecated Use ModelRef instead */
-export type VideoGenModel = 'seedance-2.0' | 'seedance-2.0-fast' | 'seedance-1.5-pro';
+export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' };
 
 export type VideoGenQuality = '480p' | '720p' | '1080p';
 export type AspectFitAxis = 'auto' | 'x' | 'y';
 
 export const MODEL_PROVIDER_CATEGORIES = [
-  { id: 'jimeng', label: '即梦' },
   { id: 'volcengine', label: '火山' }
 ];
 
@@ -121,7 +104,9 @@ const collectUrlsFromObjects = (
   entries.forEach((entry) => {
     const obj = asRecord(entry);
     if (!obj) return;
-    fields.forEach((field) => push(asString(obj[field])));
+    fields.forEach((field) => {
+      push(asString(obj[field]));
+    });
   });
 };
 
@@ -154,7 +139,9 @@ export function extractImageUrlsFromResponse(result: unknown): string[] {
 
   const urlsArray = asArray((root as Record<string, unknown>).image_urls);
   if (urlsArray) {
-    urlsArray.forEach((entry) => push(asString(entry)));
+    urlsArray.forEach((entry) => {
+      push(asString(entry));
+    });
   }
 
   push(asString(root.image));

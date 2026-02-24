@@ -50,7 +50,7 @@ export function useSceneInjection({
 
             // Connect logic
             let targetPort = 'input';
-            if (selectedNode.type === 'video-gen') targetPort = 'reference_image'; // or 'inputImageUrl'
+            if (selectedNode.type === 'video-gen') targetPort = 'reference_image';
 
             const newConnection: Connection = {
                 id: crypto.randomUUID(),

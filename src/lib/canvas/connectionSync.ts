@@ -45,7 +45,7 @@ export const syncTargetFromSource = (
     };
 
     if (sourceMedia) {
-      updates.inputImageUrl = sourceMedia;
+      updates.inputImages = [{ id: source.id, url: sourceMedia }];
       updates.thumbnail = nextThumbnail;
     }
 
@@ -79,7 +79,7 @@ export const syncTargetFromSource = (
         // Clear image inputs if video is present? Or allow both? 
         // For now, let's allow both but UI might prioritize one.
       } else {
-        updates.inputImageUrl = sourceMedia;
+        updates.inputImages = [{ id: source.id, url: sourceMedia }];
         // Also populate inputImages list if available on source or just single
         const sourceImages = getNodeImageList(source);
         if (sourceImages.length > 0) {

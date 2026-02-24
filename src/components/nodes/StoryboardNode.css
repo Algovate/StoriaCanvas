@@ -1087,8 +1087,7 @@ textarea.storyboard-strip-detail-input {
 }
 
 /* ═══════════════════════════════════════════
-   TABLE VIEW — Legacy compatibility
-   (kept for fields that use table mode)
+   TABLE VIEW
    ═══════════════════════════════════════════ */
 .storyboard-table-wrap {
   flex: 1;

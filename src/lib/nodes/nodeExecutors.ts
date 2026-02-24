@@ -5,9 +5,10 @@
 
 import { CanvasItem, TextGenItem, ImageGenItem, VideoGenItem } from '@/types';
 import { getOrInitTextLLM, DEFAULT_TEXT_LLM_MODEL } from '@/services/textllm';
-import { getOrInitJimeng } from '@/services/jimeng';
 import { getSeedream } from '@/services/seedream';
+import { getOrInitSeedance } from '@/services/seedance';
 import { extractImageUrlsFromResponse } from '@/components/nodes/nodePresets';
+import { getVideoGenRequestInputs } from '@/lib/utils/videoGenSync';
 import {
     loadImageDimensions,
     loadVideoMetadata,
@@ -53,36 +54,15 @@ export async function executeTextGen(
 // Model resolution helpers
 // ---------------------------------------------------------------------------
 
-type ModelProvider = 'jimeng' | 'volcengine';
+const DEFAULT_IMAGE_MODEL_ID = 'doubao-seedream-4-5-251128';
+const DEFAULT_VIDEO_MODEL_ID = 'doubao-seedance-1-5-pro-251215';
 
-interface ResolvedModel {
-    provider: ModelProvider;
-    model: string;
+function resolveImageModel(item: ImageGenItem): string {
+    return item.modelId || DEFAULT_IMAGE_MODEL_ID;
 }
 
-/**
- * Resolves the provider and model string from a canvas item.
- * Prefers the new `modelProvider` + `modelId` fields, but falls back
- * to inferring from the legacy `modelName` string for old saved data.
- */
-function resolveImageModel(item: ImageGenItem): ResolvedModel {
-    if (item.modelProvider && item.modelId) {
-        return { provider: item.modelProvider, model: item.modelId };
-    }
-    // Legacy fallback: infer provider from modelName
-    if (item.modelName === 'Seedream 4.5') {
-        return { provider: 'volcengine', model: 'doubao-seedream-4-5-251128' };
-    }
-    return { provider: 'jimeng', model: item.modelName || '图片 4.1' };
-}
-
-function resolveVideoModel(item: VideoGenItem): ResolvedModel {
-    if (item.modelProvider && item.modelId) {
-        return { provider: item.modelProvider, model: item.modelId };
-    }
-    // Legacy fallback: map dash-style names to underscore API names
-    const legacyModel = (item.modelName || 'seedance_2.0').replace(/-/g, '_');
-    return { provider: 'jimeng', model: legacyModel };
+function resolveVideoModel(item: VideoGenItem): string {
+    return item.modelId || DEFAULT_VIDEO_MODEL_ID;
 }
 
 // ---------------------------------------------------------------------------
@@ -98,33 +78,19 @@ export async function executeImageGen(
 
     updateItem(item.id, { status: 'generating', progress: 0 });
 
-    const jimengAspectRatio = item.width && item.height
-        ? (item.width > item.height ? '16:9' : item.width < item.height ? '9:16' : '1:1')
-        : '1:1';
-
-    let imageUrls: string[] = [];
-
-    const { provider, model } = resolveImageModel(item);
-
-    if (provider === 'volcengine') {
-        const seedream = getSeedream();
-        if (!seedream) throw new Error('API Key 未配置或对应服务未初始化');
-        const apiResult: any = await seedream.generateImage({
-            prompt,
-            image: item.inputImageUrl || undefined,
-        });
-        imageUrls = extractImageUrlsFromResponse(apiResult);
-    } else {
-        // provider === 'jimeng'
-        const jimeng = getOrInitJimeng();
-        const result = await jimeng.generateImage({
-            prompt,
-            image: item.inputImageUrl || undefined,
-            model,
-            aspect_ratio: jimengAspectRatio,
-        });
-        imageUrls = result.imageUrls || [];
-    }
+    const model = resolveImageModel(item);
+    const primaryInputImage = item.inputImages?.[0]?.url;
+    const seedream = getSeedream();
+    if (!seedream) throw new Error('API Key 未配置或对应服务未初始化');
+    const apiResult: any = await seedream.generateImage({
+        prompt,
+        image: primaryInputImage || undefined,
+        model,
+        n: item.imageBatchCount || 1,
+        width: item.width,
+        height: item.height,
+    });
+    const imageUrls: string[] = extractImageUrlsFromResponse(apiResult);
 
     const imageUrl = imageUrls[0];
     if (!imageUrl) throw new Error('无法解析 API 图像响应');
@@ -171,42 +137,27 @@ export async function executeVideoGen(
     }, 1200);
 
     try {
-        const { model } = resolveVideoModel(item);
+        const model = resolveVideoModel(item);
+        const videoInputs = getVideoGenRequestInputs(item);
 
-        // Compute reference_type from materials
-        const hasMaterials = !!(item.videoFirstFrameUrl || item.inputImageUrl ||
-            item.videoLastFrameUrl ||
-            (item.videoReferenceImageUrls && item.videoReferenceImageUrls.length > 0));
-        let referenceType: 'omni' | 'first_last_frame' | 'smart_multi_frame' | undefined;
-        if (hasMaterials) {
-            if (item.videoFirstFrameUrl || item.inputImageUrl || item.videoLastFrameUrl) {
-                referenceType = 'first_last_frame';
-            } else if (item.videoReferenceImageUrls && item.videoReferenceImageUrls.length > 1) {
-                referenceType = 'smart_multi_frame';
-            } else {
-                referenceType = 'omni';
-            }
-        }
-
-        const jimeng = getOrInitJimeng();
-        const result = await jimeng.generateVideo({
+        const seedance = getOrInitSeedance(model);
+        const result = await seedance.generateVideo({
             prompt,
-            firstFrameUrl: item.videoFirstFrameUrl || item.inputImageUrl,
-            lastFrameUrl: item.videoLastFrameUrl,
-            referenceImageUrls: item.videoReferenceImageUrls?.length ? item.videoReferenceImageUrls : undefined,
+            firstFrameUrl: videoInputs.firstFrameUrl,
+            lastFrameUrl: videoInputs.lastFrameUrl,
+            referenceImageUrls: videoInputs.referenceImageUrls,
             duration: item.duration || 5,
-            model,
-            reference_type: referenceType,
-            aspect_ratio: '16:9',
+            resolution: item.videoQuality || '720p',
+            ratio: '16:9',
         });
 
-        if (!result.videoUrl) throw new Error('Jimeng returned empty video url');
+        if (!result.videoUrl) throw new Error('Seedance returned empty video url');
         clearInterval(timer);
 
         const baseUpdates: Partial<CanvasItem> = {
             status: 'completed', progress: 100,
             url: result.videoUrl,
-            thumbnail: item.thumbnail, // Jimeng API doesn't return last frame URL explicitly yet
+            thumbnail: item.thumbnail,
         };
 
         try {

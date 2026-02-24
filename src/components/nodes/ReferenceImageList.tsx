@@ -2,7 +2,6 @@ import React from 'react';
 import './ReferenceImageList.css';
 
 interface ReferenceImageListProps {
-    inputImageUrl?: string;
     inputImages?: Array<{ id: string; url: string }>;
     inputVideoUrl?: string;
     inputAudioUrl?: string; // Added audio support
@@ -10,13 +9,12 @@ interface ReferenceImageListProps {
 }
 
 export const ReferenceImageList: React.FC<ReferenceImageListProps> = ({
-    inputImageUrl,
     inputImages,
     inputVideoUrl,
     inputAudioUrl,
     onDragStart,
 }) => {
-    if (!inputImageUrl && (!inputImages || inputImages.length === 0) && !inputVideoUrl && !inputAudioUrl) {
+    if ((!inputImages || inputImages.length === 0) && !inputVideoUrl && !inputAudioUrl) {
         return null;
     }
 
@@ -68,31 +66,17 @@ export const ReferenceImageList: React.FC<ReferenceImageListProps> = ({
                     </div>
                 )}
 
-                {inputImages && inputImages.length > 0 ? (
-                    inputImages.map((img) => (
-                        <div key={img.id} className="reference-image-item" title={`Reference Image (Ref ${currentIndex})`}>
-                            <span className="reference-number-badge">{currentIndex++}</span>
-                            <img
-                                src={img.url}
-                                alt="Reference"
-                                draggable={false}
-                                onDragStart={handleDragStart}
-                            />
-                        </div>
-                    ))
-                ) : (
-                    inputImageUrl && (
-                        <div className="reference-image-item" title={`Reference Image (Ref ${currentIndex})`}>
-                            <span className="reference-number-badge">{currentIndex++}</span>
-                            <img
-                                src={inputImageUrl}
-                                alt="Reference"
-                                draggable={false}
-                                onDragStart={handleDragStart}
-                            />
-                        </div>
-                    )
-                )}
+                {inputImages?.map((img) => (
+                    <div key={img.id} className="reference-image-item" title={`Reference Image (Ref ${currentIndex})`}>
+                        <span className="reference-number-badge">{currentIndex++}</span>
+                        <img
+                            src={img.url}
+                            alt="Reference"
+                            draggable={false}
+                            onDragStart={handleDragStart}
+                        />
+                    </div>
+                ))}
             </div>
         </div>
     );
