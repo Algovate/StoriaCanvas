@@ -29,7 +29,13 @@ export interface ModelOption extends ModelRef {
 
 export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
   { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
+  { provider: 'jimeng', model: 'jimeng-5.0', label: 'Jimeng 5.0', desc: 'CN/HK/JP/SG' },
+  { provider: 'jimeng', model: 'jimeng-4.6', label: 'Jimeng 4.6', desc: 'CN/HK/JP/SG' },
   { provider: 'jimeng', model: 'jimeng-4.5', label: 'Jimeng 4.5' },
+  { provider: 'jimeng', model: 'jimeng-4.1', label: 'Jimeng 4.1' },
+  { provider: 'jimeng', model: 'jimeng-4.0', label: 'Jimeng 4.0' },
+  { provider: 'jimeng', model: 'jimeng-3.1', label: 'Jimeng 3.1', desc: 'CN only' },
+  { provider: 'jimeng', model: 'jimeng-3.0', label: 'Jimeng 3.0' },
 ];
 
 export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' };

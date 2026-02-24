@@ -106,6 +106,15 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   }, [batchCount]);
 
   useEffect(() => {
+    // Jimeng image generation is fixed to 4 outputs in current integration.
+    if (selectedModel.provider !== 'jimeng') return;
+    if (localBatchCount !== 4) {
+      setLocalBatchCount(4);
+      onImageUpdate?.({ imageBatchCount: 4 });
+    }
+  }, [selectedModel.provider, localBatchCount, onImageUpdate]);
+
+  useEffect(() => {
     if (!openMenu) return;
     const handleGlobalClick = (e: MouseEvent) => {
       if (!controlsRef.current?.contains(e.target as Node)) {
@@ -490,12 +499,19 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               chipClassName="image-gen-chip image-gen-chip-count"
               itemClassName="image-gen-model-item"
               value={localBatchCount}
-              label={`${localBatchCount}x`}
+              label={selectedModel.provider === 'jimeng' ? '4x' : `${localBatchCount}x`}
               options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
-              onChange={v => { setLocalBatchCount(Number(v) as BatchCount); onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount }); }}
+              onChange={v => {
+                if (selectedModel.provider === 'jimeng') return;
+                setLocalBatchCount(Number(v) as BatchCount);
+                onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount });
+              }}
               title="批量数量"
               isOpen={openMenu === 'batch'}
-              onToggle={() => setOpenMenu(openMenu === 'batch' ? null : 'batch')}
+              onToggle={() => {
+                if (selectedModel.provider === 'jimeng') return;
+                setOpenMenu(openMenu === 'batch' ? null : 'batch');
+              }}
               onClose={() => setOpenMenu(null)}
               wrapperClassName="image-gen-settings-trigger"
             />

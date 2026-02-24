@@ -13,6 +13,30 @@ type JsonRecord = Record<string, unknown>;
 
 const SUPPORTED_IMAGE_RATIOS = ['1:1', '9:16', '16:9', '3:4', '4:3'] as const;
 
+function getJimengEndpointCandidates(pathname: string): string[] {
+  const primaryBase = CONFIG.JIMENG.PROXY_ENDPOINT;
+  const candidates = [`${primaryBase}${pathname}`];
+  // In browser dev flow, Next proxy can fail on long-running upstream requests.
+  // Add one direct local fallback to bypass proxy timeout/reset.
+  if (typeof window !== 'undefined' && primaryBase === '/api/jimeng') {
+    candidates.push(`http://127.0.0.1:5100${pathname}`);
+  }
+  return candidates;
+}
+
+function shouldRetryWithDirectEndpoint(error: unknown, endpoint: string): boolean {
+  if (!endpoint.startsWith('/api/jimeng')) return false;
+  const message = error instanceof Error ? error.message : String(error);
+  const lowerMessage = message.toLowerCase();
+  return (
+    lowerMessage.includes('internal server error') ||
+    lowerMessage.includes('socket hang up') ||
+    lowerMessage.includes('econnreset') ||
+    lowerMessage.includes('failed to proxy') ||
+    lowerMessage.includes('服务连接中断')
+  );
+}
+
 function asRecord(value: unknown): JsonRecord | undefined {
   return typeof value === 'object' && value !== null ? (value as JsonRecord) : undefined;
 }
@@ -43,19 +67,32 @@ function mapResolutionFromSize(width?: number, height?: number): '1k' | '2k' | '
 
 async function parseJimengResponse(response: Response): Promise<JsonRecord> {
   const text = await response.text();
+  const normalizedText = text.trim();
+  const lowerText = normalizedText.toLowerCase();
+  const isProxyConnectionReset =
+    lowerText.includes('econnreset') ||
+    lowerText.includes('socket hang up') ||
+    lowerText.includes('upstream') ||
+    lowerText.includes('failed to proxy');
   let payload: unknown = {};
   try {
-    payload = text ? JSON.parse(text) : {};
+    payload = normalizedText ? JSON.parse(normalizedText) : {};
   } catch {
     if (!response.ok) {
-      throw new Error(`Jimeng API error: ${response.status} - ${text}`);
+      if (isProxyConnectionReset || response.status >= 500) {
+        throw new Error('Jimeng 服务连接中断（ECONNRESET/socket hang up）。请确认 jimeng-api 正在运行且 5100 端口可访问。');
+      }
+      throw new Error(`Jimeng API error: ${response.status} - ${normalizedText || 'empty response body'}`);
     }
   }
 
   if (!response.ok) {
+    if (isProxyConnectionReset || response.status >= 500) {
+      throw new Error('Jimeng 服务连接中断（ECONNRESET/socket hang up）。请确认 jimeng-api 正在运行且 5100 端口可访问。');
+    }
     const message = typeof payload === 'object' && payload !== null
-      ? String((payload as JsonRecord).message ?? text)
-      : text;
+      ? String((payload as JsonRecord).message ?? normalizedText)
+      : normalizedText;
     throw new Error(`Jimeng API error: ${response.status} - ${message}`);
   }
 
@@ -100,15 +137,40 @@ export class JimengImageProvider implements ImageProvider {
       payload.images = [request.inputImageUrl];
     }
 
-    const response = await fetch(
-      `${CONFIG.JIMENG.PROXY_ENDPOINT}${isImageToImage ? '/v1/images/compositions' : '/v1/images/generations'}`,
-      {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload),
-      },
-    );
-    const data = await parseJimengResponse(response);
+    const path = isImageToImage ? '/v1/images/compositions' : '/v1/images/generations';
+    const endpointCandidates = getJimengEndpointCandidates(path);
+    let data: JsonRecord | null = null;
+    let endpoint = endpointCandidates[0];
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < endpointCandidates.length; attempt++) {
+      endpoint = endpointCandidates[attempt];
+      let response: Response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload),
+        });
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+
+      try {
+        data = await parseJimengResponse(response);
+        break;
+      } catch (error) {
+        lastError = error;
+        const canRetry = attempt < endpointCandidates.length - 1 && shouldRetryWithDirectEndpoint(error, endpoint);
+        if (canRetry) continue;
+        throw error;
+      }
+    }
+
+    if (!data) {
+      throw (lastError instanceof Error ? lastError : new Error(String(lastError ?? 'Jimeng request failed')));
+    }
 
     const rows = Array.isArray(data.data) ? data.data : [];
     const imageUrls = rows
@@ -138,19 +200,47 @@ export class JimengVideoProvider implements VideoProvider {
       ...(request.referenceImageUrls ?? []),
     ].filter((url, index, all) => Boolean(url) && all.indexOf(url) === index);
 
-    const response = await fetch(`${CONFIG.JIMENG.PROXY_ENDPOINT}/v1/videos/generations`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        prompt: request.prompt,
-        model: request.model,
-        duration: request.duration ?? 5,
-        resolution: request.resolution ?? '720p',
-        ratio: request.ratio ?? '16:9',
-        ...(mediaInputs.length > 0 ? { file_paths: mediaInputs.slice(0, 2) } : {}),
-      }),
-    });
-    const data = await parseJimengResponse(response);
+    const path = '/v1/videos/generations';
+    const endpointCandidates = getJimengEndpointCandidates(path);
+    let data: JsonRecord | null = null;
+    let endpoint = endpointCandidates[0];
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < endpointCandidates.length; attempt++) {
+      endpoint = endpointCandidates[attempt];
+      let response: Response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            prompt: request.prompt,
+            model: request.model,
+            duration: request.duration ?? 5,
+            resolution: request.resolution ?? '720p',
+            ratio: request.ratio ?? '16:9',
+            ...(mediaInputs.length > 0 ? { file_paths: mediaInputs.slice(0, 2) } : {}),
+          }),
+        });
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+      try {
+        data = await parseJimengResponse(response);
+        break;
+      } catch (error) {
+        lastError = error;
+        const canRetry = attempt < endpointCandidates.length - 1 && shouldRetryWithDirectEndpoint(error, endpoint);
+        if (canRetry) continue;
+        throw error;
+      }
+    }
+
+    if (!data) {
+      throw (lastError instanceof Error ? lastError : new Error(String(lastError ?? 'Jimeng request failed')));
+    }
+
     const rows = Array.isArray(data.data) ? data.data : [];
     const first = asRecord(rows[0]);
     const videoUrl = first && typeof first.url === 'string' ? first.url : undefined;
