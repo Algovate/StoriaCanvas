@@ -138,6 +138,8 @@ export interface VideoGenItem extends BaseCanvasItem {
   url?: string;
   thumbnail?: string;
   videoQuality?: '480p' | '720p' | '1080p';
+  videoRatio?: '1:1' | '4:3' | '3:4' | '16:9' | '9:16' | '21:9';
+  videoReferenceType?: 'first_last_frame' | 'omni';
   videoFirstFrameUrl?: string; // input for video gen
   videoLastFrameUrl?: string;
   videoReferenceImageUrls?: string[];

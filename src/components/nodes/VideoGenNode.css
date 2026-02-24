@@ -250,6 +250,12 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.video-gen-advanced-hint {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 11px;
+}
+
 .video-gen-duration-slider {
   -webkit-appearance: none;
   appearance: none;

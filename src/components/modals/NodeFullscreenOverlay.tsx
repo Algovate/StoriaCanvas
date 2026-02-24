@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CanvasItem } from '@/types';
 import { normalizeTableData } from '@/lib/utils/tableData';
 import { StoryboardNode } from '@/components/nodes/StoryboardNode';
-import { VideoGenQuality, DEFAULT_VIDEO_MODEL } from '@/components/nodes/nodePresets';
+import { VideoGenQuality, DEFAULT_VIDEO_MODEL, type ModelOption } from '@/components/nodes/nodePresets';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { optimizeTextPrompt } from '@/lib/utils/textUtils';
 import { useNodeGeneration } from '@/hooks/node-logic/useNodeGeneration';
@@ -192,6 +192,11 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
   const handleGenerateVideo = useCallback(() => {
     if (!isVideoGen || !canGenerateVideo || isGeneratingVideo) return;
     const prompt = videoPromptDraft.trim();
+    const selectedModelOption: ModelOption = {
+      provider: videoGenItem?.modelProvider || DEFAULT_VIDEO_MODEL.provider,
+      model: videoGenItem?.modelId || DEFAULT_VIDEO_MODEL.model,
+      label: videoGenItem?.modelId || DEFAULT_VIDEO_MODEL.label,
+    };
     onUpdateItem?.(item.id, {
       prompt,
       duration: videoDurationDraft,
@@ -201,7 +206,9 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
       prompt,
       duration: videoDurationDraft,
       quality: videoQualityDraft,
-      modelOption: DEFAULT_VIDEO_MODEL,
+      ratio: videoGenItem?.videoRatio || '16:9',
+      referenceType: videoGenItem?.videoReferenceType,
+      modelOption: selectedModelOption,
     });
   }, [
     isVideoGen,
@@ -212,6 +219,7 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
     item.id,
     videoDurationDraft,
     videoQualityDraft,
+    videoGenItem,
     handleVideoGenerate,
   ]);
 

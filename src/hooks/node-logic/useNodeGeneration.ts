@@ -101,6 +101,8 @@ export const useNodeGeneration = (
             prompt: event.prompt,
             duration: event.duration,
             videoQuality: event.quality,
+            videoRatio: event.ratio,
+            videoReferenceType: event.referenceType,
             // Persist the selected model so Run Group (nodeExecutors) also picks it up
             modelProvider: event.modelOption.provider,
             modelId: event.modelOption.model,
@@ -133,7 +135,7 @@ export const useNodeGeneration = (
                 referenceImageUrls: videoInputs.referenceImageUrls,
                 duration: event.duration || inputDuration || 5,
                 resolution: event.quality || '720p',
-                ratio: '16:9',
+                ratio: event.ratio,
             });
 
             clearInterval(timer);

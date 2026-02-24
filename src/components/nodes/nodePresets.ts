@@ -52,6 +52,7 @@ export const VIDEO_MODEL_OPTIONS: ModelOption[] = [
 export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' };
 
 export type VideoGenQuality = '480p' | '720p' | '1080p';
+export type VideoGenRatio = '1:1' | '4:3' | '3:4' | '16:9' | '9:16' | '21:9';
 export type AspectFitAxis = 'auto' | 'x' | 'y';
 
 export const MODEL_PROVIDER_CATEGORIES = [
@@ -78,6 +79,7 @@ export const ASPECT_RATIOS = [
 export const BATCH_COUNT_OPTIONS = [1, 2, 3, 4] as const;
 export const VIDEO_QUALITY_OPTIONS = ['480p', '720p', '1080p'] as const;
 export const VIDEO_DURATION_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+export const VIDEO_RATIO_OPTIONS = ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'] as const;
 
 // 这里的尺寸必须满足 >= 3,686,400 像素的要求 (约等于 1920x1920)
 export const IMAGE_SIZE_MAP: Record<ImageSizeMode, { width: number; height: number }> = {

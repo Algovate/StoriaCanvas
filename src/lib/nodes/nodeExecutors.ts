@@ -164,7 +164,7 @@ export async function executeVideoGen(
             referenceImageUrls: videoInputs.referenceImageUrls,
             duration: item.duration || 5,
             resolution: item.videoQuality || '720p',
-            ratio: '16:9',
+            ratio: item.videoRatio,
         });
 
         clearInterval(timer);

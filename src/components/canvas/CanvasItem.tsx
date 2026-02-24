@@ -1,6 +1,7 @@
 import React from 'react';
 import { CanvasItem as CanvasItemType } from '@/types';
 import { ImageGenNode, VideoGenNode, TextGenNode, ImageDisplayNode, VideoDisplayNode, AudioDisplayNode, TableNode, StoryboardNode, SimpleVideoNode, SimpleImageNode, SimpleTextNode, ShapeNode, TextEditorNode } from '@/components/nodes';
+import type { VideoGenRatio } from '@/components/nodes/nodePresets';
 import { CharacterNode } from '@/components/nodes/CharacterNode';
 import { SceneNode } from '@/components/nodes/SceneNode';
 
@@ -77,6 +78,21 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
 
   const handleQualityChange = (quality: '480p' | '720p' | '1080p') => {
     onUpdateItem?.(item.id, { videoQuality: quality });
+  };
+
+  const handleRatioChange = (ratio: VideoGenRatio) => {
+    onUpdateItem?.(item.id, { videoRatio: ratio });
+  };
+
+  const handleReferenceTypeChange = (referenceType: 'first_last_frame' | 'omni') => {
+    onUpdateItem?.(item.id, { videoReferenceType: referenceType });
+  };
+
+  const handleVideoModelChange = (modelOption: import('@/components/nodes/nodePresets').ModelOption) => {
+    onUpdateItem?.(item.id, {
+      modelProvider: modelOption.provider,
+      modelId: modelOption.model,
+    });
   };
 
   const handleImageUpdate = React.useCallback((updates: Partial<CanvasItemType>) => {
@@ -191,6 +207,10 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
           generatedVideoUrl={item.url}
           duration={item.duration || 5}
           quality={item.videoQuality || '720p'}
+          ratio={item.videoRatio || '16:9'}
+          modelProvider={item.modelProvider}
+          modelId={item.modelId}
+          referenceType={item.videoReferenceType || 'first_last_frame'}
           mode={(inputImages && inputImages.length > 0) ? 'image-to-video' : 'text-to-video'}
           inputImages={inputImages}
           inputVideoUrl={item.inputVideoUrl}
@@ -198,6 +218,9 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
           onPromptChange={handlePromptChange}
           onDurationChange={handleDurationChange}
           onQualityChange={handleQualityChange}
+          onRatioChange={handleRatioChange}
+          onReferenceTypeChange={handleReferenceTypeChange}
+          onModelChange={handleVideoModelChange}
           onGenerate={handleVideoGenerate}
           onOpenSettings={onOpenApiSettings}
           onSplitToDisplay={() => onSplitToDisplay?.(item.id)}
