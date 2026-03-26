@@ -2,18 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
-import { ReferenceMentionMenu } from './ReferenceMentionMenu';
-import './VideoGenNode.css';
-import './ReferenceMentionMenu.css';
 import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VIDEO_RATIO_OPTIONS, VideoGenQuality, VideoGenRatio, ModelOption, DEFAULT_VIDEO_MODEL, MODEL_PROVIDER_CATEGORIES } from './nodePresets';
 import { ModelProvider } from '@/services/providers/types';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
-import { getCaretCoordinates } from '@/lib/utils/caretCoordinates';
-import { useReferenceMention } from '@/hooks/nodes/useReferenceMention';
+import { useInputTriggers } from '@/hooks/nodes/useInputTriggers';
+import { TriggerMenu } from './TriggerMenu';
+import { SlashCommand } from '@/hooks/nodes/slashCommands';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
 import './NodeDropdown.css';
-// No longer needed
 
 export type VideoReferenceType = 'omni' | 'first_last_frame';
 
@@ -165,23 +162,30 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const {
-    mentionMenu,
-    mentionItems,
-    handleSelectMention,
+    triggerState,
     onKeyDown: handlePromptKeyDown,
     onChange: handlePromptChangeInternal,
-    setMentionMenu,
-  } = useReferenceMention({
+    applySelection,
+    closeTrigger,
+  } = useInputTriggers({
     prompt: localPrompt,
     setPrompt: (p) => {
       setLocalPrompt(p);
       onPromptChange?.(p);
     },
     textareaRef,
-    inputImages,
-    inputVideoUrl,
-    inputAudioUrl,
   });
+
+  const mentionItems = useMemo(() => {
+    const items: any[] = [];
+    let idx = 1;
+    if (inputVideoUrl) items.push({ id: 'ref-video', url: inputVideoUrl, type: 'video', index: idx++ });
+    if (inputAudioUrl) items.push({ id: 'ref-audio', url: undefined, type: 'audio', index: idx++ });
+    inputImages?.forEach((img) => {
+      items.push({ id: img.id, url: img.url, type: 'image', index: idx++ });
+    });
+    return items;
+  }, [inputImages, inputVideoUrl, inputAudioUrl]);
 
   const { placement: composerPlacement, nodeRef, composerRef } = useFloatingComposerPlacement({
     isActive: showComposer,
@@ -216,7 +220,26 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   };
 
   const handleReferenceItemClick = (index: number) => {
-    handleSelectMention(index);
+    applySelection(`@图${index} `);
+  };
+
+  const handleSelectCommand = (cmd: SlashCommand) => {
+    if (cmd.action) {
+      // Execute metadata change or action
+      cmd.action({
+        onModelChange,
+        onDurationChange,
+        onQualityChange,
+        onRatioChange,
+        onOptimize: handleOptimizePrompt,
+        onGenerate: handleGenerate,
+      });
+      // Clear the slash command from text
+      applySelection('');
+    } else {
+      // It's a parent command, maybe autocomplete its name
+      applySelection(`${cmd.id} `);
+    }
   };
 
   const preventNativeDrag = (e: React.DragEvent<HTMLElement>) => {
@@ -268,7 +291,7 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
               onKeyDown={handlePromptKeyDown}
               onBlur={() => {
                 // Delay closing to allow clicking menu
-                setTimeout(() => setMentionMenu(prev => ({ ...prev, open: false })), 200);
+                setTimeout(closeTrigger, 200);
               }}
             />
             <button
@@ -442,13 +465,13 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
             onItemClick={handleReferenceItemClick}
           />
 
-          {mentionMenu.open && (
-            <ReferenceMentionMenu
-              items={mentionItems}
-              selectedIndex={mentionMenu.selectedIndex}
-              position={mentionMenu.position}
-              onSelect={handleSelectMention}
-              onClose={() => setMentionMenu(prev => ({ ...prev, open: false }))}
+          {triggerState.type && (
+            <TriggerMenu
+              state={triggerState}
+              mentionItems={mentionItems}
+              onSelectMention={(idx) => applySelection(`@图${idx} `)}
+              onSelectCommand={handleSelectCommand}
+              onClose={closeTrigger}
             />
           )}
 
