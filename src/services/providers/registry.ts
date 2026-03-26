@@ -1,27 +1,24 @@
-import { JimengImageProvider, JimengVideoProvider } from './jimeng';
-import type { ImageProvider, ModelProvider, VideoProvider } from './types';
+import type { ImageProvider, VideoProvider, ModelProvider } from './types';
 import { VolcengineImageProvider, VolcengineVideoProvider } from './volcengine';
+import { SurtoaVideoProvider } from './surtoa';
 
-const imageProviders: Record<ModelProvider, ImageProvider> = {
+const imageProviders: Record<string, ImageProvider> = {
   volcengine: new VolcengineImageProvider(),
-  jimeng: new JimengImageProvider(),
 };
 
-const videoProviders: Record<ModelProvider, VideoProvider> = {
+const videoProviders: Record<string, VideoProvider> = {
   volcengine: new VolcengineVideoProvider(),
-  jimeng: new JimengVideoProvider(),
+  surtoa: new SurtoaVideoProvider(),
 };
 
-export const DEFAULT_MODEL_PROVIDER: ModelProvider = 'volcengine';
-
-export function resolveModelProvider(provider?: ModelProvider): ModelProvider {
-  return provider ?? DEFAULT_MODEL_PROVIDER;
+export function getImageProvider(providerId: ModelProvider = 'volcengine'): ImageProvider {
+  return imageProviders[providerId] || imageProviders.volcengine;
 }
 
-export function getImageProvider(provider?: ModelProvider): ImageProvider {
-  return imageProviders[resolveModelProvider(provider)];
+export function getVideoProvider(providerId: ModelProvider = 'volcengine'): VideoProvider {
+  return videoProviders[providerId] || videoProviders.volcengine;
 }
 
-export function getVideoProvider(provider?: ModelProvider): VideoProvider {
-  return videoProviders[resolveModelProvider(provider)];
+export function registerVideoProvider(id: string, provider: VideoProvider) {
+  videoProviders[id] = provider;
 }

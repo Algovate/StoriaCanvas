@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { saveApiKey, getApiKey, clearApiKey, initSeedream } from '@/services/seedream';
+import { CONFIG } from '@/config/constants';
 import './ApiSettingsModal.css';
 
 interface ApiSettingsModalProps {
@@ -14,7 +15,9 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
   onSave,
 }) => {
   const [apiKey, setApiKey] = useState('');
+  const [surtoaApiKey, setSurtoaApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [showSurtoaKey, setShowSurtoaKey] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -25,6 +28,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
       if (storedKey) {
         setApiKey(storedKey);
       }
+      const storedSurtoaKey = localStorage.getItem(CONFIG.SURTOA.STORAGE_KEYS.API_KEY);
+      if (storedSurtoaKey) {
+        setSurtoaApiKey(storedSurtoaKey);
+      }
       setError('');
       setSuccess(false);
     }
@@ -34,22 +41,26 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
     setError('');
     setSuccess(false);
 
-    if (!apiKey.trim()) {
-      setError('请输入 API Key');
-      return;
-    }
-
     setIsValidating(true);
 
     try {
-      // 保存 API Key（移除格式限制，接受火山引擎的各种 API Key 格式）
-      saveApiKey(apiKey);
+      if (apiKey.trim()) {
+        saveApiKey(apiKey);
+        initSeedream({ apiKey, useProxy: true });
+      } else {
+        clearApiKey();
+      }
 
-      // 初始化服务
-      initSeedream({ apiKey, useProxy: true });
+      if (surtoaApiKey.trim()) {
+        localStorage.setItem(CONFIG.SURTOA.STORAGE_KEYS.API_KEY, surtoaApiKey);
+      } else {
+        localStorage.removeItem(CONFIG.SURTOA.STORAGE_KEYS.API_KEY);
+      }
 
       setSuccess(true);
-      onSave?.(apiKey);
+      if (apiKey.trim()) {
+        onSave?.(apiKey);
+      }
 
       setTimeout(() => {
         onClose();
@@ -64,6 +75,8 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
   const handleClear = () => {
     clearApiKey();
     setApiKey('');
+    localStorage.removeItem(CONFIG.SURTOA.STORAGE_KEYS.API_KEY);
+    setSurtoaApiKey('');
     setSuccess(false);
   };
 
@@ -87,17 +100,17 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
               <path d="M8 5V8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
-            <span>配置认证令牌（Volcengine API Key / Jimeng Session Token）以启用图像与视频生成</span>
+            <span>配置认证令牌以启用图像与视频生成</span>
           </div>
 
           <div className="api-form-group">
-            <label>API Key</label>
+            <label>火山引擎 (Volcengine) API Key</label>
             <div className="api-input-wrapper">
               <input
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="输入 API Key 或 Session Token"
+                placeholder="输入火山引擎 API Key"
                 className="api-input"
               />
               <button
@@ -118,12 +131,36 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
                 )}
               </button>
             </div>
-            <p className="api-input-hint">
-              支持 Volcengine Access Key / API Key 以及 Jimeng session token
-            </p>
-            <p className="api-input-hint">
-              使用 Jimeng 且服务端已配置 token-pool 时，此项可留空
-            </p>
+          </div>
+
+          <div className="api-form-group">
+            <label>Surtoa API Key</label>
+            <div className="api-input-wrapper">
+              <input
+                type={showSurtoaKey ? 'text' : 'password'}
+                value={surtoaApiKey}
+                onChange={(e) => setSurtoaApiKey(e.target.value)}
+                placeholder="输入 Surtoa API Key"
+                className="api-input"
+              />
+              <button
+                className="api-toggle-visibility"
+                onClick={() => setShowSurtoaKey(!showSurtoaKey)}
+                type="button"
+              >
+                {showSurtoaKey ? (
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M9 4C5.686 4 3 6.686 3 10C3 13.314 5.686 16 9 16C12.314 16 15 13.314 15 10" stroke="currentColor" strokeWidth="1.5"/>
+                    <circle cx="12" cy="7" r="2" fill="currentColor"/>
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M2 9C2 9 5 4 9 4C13 4 16 9 16 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                    <circle cx="9" cy="9" r="2" stroke="currentColor" strokeWidth="1.5"/>
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
 
           {error && (
@@ -148,12 +185,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
 
           <div className="api-help-section">
             <h4>如何获取认证信息</h4>
-            <ol>
-              <li>访问 <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener noreferrer">火山引擎控制台</a></li>
-              <li>进入「API Key 管理」</li>
-              <li>创建或复制现有的 API Key</li>
-              <li>确保已开通 Seedream 服务</li>
-            </ol>
+            <ul>
+              <li>火山引擎: 访问 <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener noreferrer">控制台 API Key 管理</a></li>
+              <li>Surtoa: 请联系管理员获取 API Key</li>
+            </ul>
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { CanvasItem as CanvasItemType } from '@/types';
 import { ImageGenNode, VideoGenNode, TextGenNode, ImageDisplayNode, VideoDisplayNode, AudioDisplayNode, TableNode, StoryboardNode, SimpleVideoNode, SimpleImageNode, SimpleTextNode, ShapeNode, TextEditorNode } from '@/components/nodes';
-import type { VideoGenRatio } from '@/components/nodes/nodePresets';
+import type { VideoGenRatio, VideoGenQuality } from '@/components/nodes/nodePresets';
 import { CharacterNode } from '@/components/nodes/CharacterNode';
 import { SceneNode } from '@/components/nodes/SceneNode';
 
@@ -78,7 +78,7 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
     onUpdateItem?.(item.id, { duration });
   };
 
-  const handleQualityChange = (quality: '480p' | '720p' | '1080p') => {
+  const handleQualityChange = (quality: VideoGenQuality) => {
     onUpdateItem?.(item.id, { videoQuality: quality });
   };
 
@@ -92,8 +92,8 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
 
   const handleVideoModelChange = (modelOption: import('@/components/nodes/nodePresets').ModelOption) => {
     onUpdateItem?.(item.id, {
-      modelProvider: modelOption.provider,
       modelId: modelOption.model,
+      modelProvider: modelOption.provider,
     });
   };
 
@@ -208,11 +208,11 @@ export const CanvasItemComponent: React.FC<CanvasItemComponentProps> = ({
           status={item.status}
           progress={item.progress}
           generatedVideoUrl={item.url}
-          duration={item.duration || 5}
+          duration={item.duration || 6}
           quality={item.videoQuality || '720p'}
           ratio={item.videoRatio || '16:9'}
-          modelProvider={item.modelProvider}
           modelId={item.modelId}
+          modelProvider={item.modelProvider}
           referenceType={item.videoReferenceType || 'first_last_frame'}
           mode={(inputImages && inputImages.length > 0) ? 'image-to-video' : 'text-to-video'}
           inputImages={inputImages}

@@ -52,31 +52,15 @@ export async function executeTextGen(
 // Model resolution helpers
 // ---------------------------------------------------------------------------
 
-const DEFAULT_IMAGE_MODEL_ID_BY_PROVIDER = {
-    volcengine: 'doubao-seedream-4-5-251128',
-    jimeng: 'jimeng-4.5',
-} as const;
-const DEFAULT_VIDEO_MODEL_ID_BY_PROVIDER = {
-    volcengine: 'doubao-seedance-1-5-pro-251215',
-    jimeng: 'jimeng-video-3.0',
-} as const;
+const DEFAULT_IMAGE_MODEL_ID = 'doubao-seedream-4-5-251128';
+const DEFAULT_VIDEO_MODEL_ID = 'doubao-seedance-1-5-pro-251215';
 
 function resolveImageModel(item: ImageGenItem): string {
-    if (item.modelId) return item.modelId;
-    return DEFAULT_IMAGE_MODEL_ID_BY_PROVIDER[item.modelProvider || 'volcengine'];
+    return item.modelId || DEFAULT_IMAGE_MODEL_ID;
 }
 
 function resolveVideoModel(item: VideoGenItem): string {
-    if (item.modelId) return item.modelId;
-    return DEFAULT_VIDEO_MODEL_ID_BY_PROVIDER[item.modelProvider || 'volcengine'];
-}
-
-function resolveImageProvider(item: ImageGenItem) {
-    return item.modelProvider || 'volcengine';
-}
-
-function resolveVideoProvider(item: VideoGenItem) {
-    return item.modelProvider || 'volcengine';
+    return item.modelId || DEFAULT_VIDEO_MODEL_ID;
 }
 
 // ---------------------------------------------------------------------------
@@ -93,9 +77,8 @@ export async function executeImageGen(
     updateItem(item.id, { status: 'generating', progress: 0 });
 
     const model = resolveImageModel(item);
-    const provider = resolveImageProvider(item);
     const primaryInputImage = item.inputImages?.[0]?.url;
-    const imageProvider = getImageProvider(provider);
+    const imageProvider = getImageProvider(item.modelProvider);
     const imageResult = await imageProvider.generateImage({
         prompt,
         model,
@@ -152,10 +135,9 @@ export async function executeVideoGen(
 
     try {
         const model = resolveVideoModel(item);
-        const provider = resolveVideoProvider(item);
         const videoInputs = getVideoGenRequestInputs(item);
 
-        const videoProvider = getVideoProvider(provider);
+        const videoProvider = getVideoProvider(item.modelProvider);
         const result = await videoProvider.generateVideo({
             prompt,
             model,

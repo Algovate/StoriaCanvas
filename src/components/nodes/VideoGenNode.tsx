@@ -3,12 +3,12 @@ import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
 import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VIDEO_RATIO_OPTIONS, VideoGenQuality, VideoGenRatio, ModelOption, DEFAULT_VIDEO_MODEL, MODEL_PROVIDER_CATEGORIES } from './nodePresets';
+import { ModelProvider } from '@/services/providers/types';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
 import './NodeDropdown.css';
-import type { ModelProvider } from '@/services/providers/types';
-import { getJimengVideoModelProfiles, type JimengVideoModelProfile } from '@/services/providers/jimengVideoModels';
+// No longer needed
 
 export type VideoReferenceType = 'omni' | 'first_last_frame';
 
@@ -40,8 +40,8 @@ interface VideoGenNodeProps {
   inputImages?: Array<{ id: string; url: string }>;
   inputVideoUrl?: string; // New input
   inputAudioUrl?: string; // New input
-  modelProvider?: ModelProvider;
   modelId?: string;
+  modelProvider?: ModelProvider;
   referenceType?: VideoReferenceType;
   onPromptChange: (prompt: string) => void;
   onDurationChange: (duration: number) => void;
@@ -70,8 +70,8 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   inputImages = [],
   inputVideoUrl,
   inputAudioUrl,
-  modelProvider = DEFAULT_VIDEO_MODEL.provider,
   modelId = DEFAULT_VIDEO_MODEL.model,
+  modelProvider = DEFAULT_VIDEO_MODEL.provider,
   referenceType = 'first_last_frame',
   onPromptChange,
   onDurationChange,
@@ -83,7 +83,6 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   onOpenSettings,
   onSplitToDisplay,
 }) => {
-  const VOLCENGINE_VIDEO_OPTIONS = VIDEO_MODEL_OPTIONS.filter((option) => option.provider === 'volcengine');
   const [localPrompt, setLocalPrompt] = useState(prompt);
   const [localDuration, setLocalDuration] = useState(duration);
   const [localQuality, setLocalQuality] = useState<VideoGenQuality>(quality);
@@ -93,7 +92,6 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   const [openMenu, setOpenMenu] = useState<'model' | 'reftype' | 'duration' | 'quality' | 'ratio' | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isOptimizingPrompt, setIsOptimizingPrompt] = useState(false);
-  const [jimengVideoProfiles, setJimengVideoProfiles] = useState<JimengVideoModelProfile[]>([]);
   const isGenerating = status === 'generating';
   const showComposer = isSelected && selectedCount === 1;
 
@@ -107,64 +105,28 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
   useEffect(() => { setLocalRatio(ratio); }, [ratio]);
   useEffect(() => { setLocalRefType(referenceType); }, [referenceType]);
 
-  useEffect(() => {
-    let cancelled = false;
-    getJimengVideoModelProfiles()
-      .then((profiles) => {
-        if (cancelled) return;
-        setJimengVideoProfiles(profiles);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setJimengVideoProfiles([]);
-      });
-    return () => { cancelled = true; };
-  }, []);
 
-  const jimengOptions = useMemo<ModelOption[]>(() => jimengVideoProfiles.map((profile) => ({
-    provider: 'jimeng',
-    model: profile.model,
-    label: profile.label,
-    desc: profile.desc,
-  })), [jimengVideoProfiles]);
   const allVideoModelOptions = useMemo<ModelOption[]>(() => [
-    ...VOLCENGINE_VIDEO_OPTIONS,
-    ...(jimengOptions.length > 0 ? jimengOptions : VIDEO_MODEL_OPTIONS.filter((option) => option.provider === 'jimeng')),
-  ], [VOLCENGINE_VIDEO_OPTIONS, jimengOptions]);
-  const profileByModel = useMemo(
-    () => new Map(jimengVideoProfiles.map((profile) => [profile.model, profile])),
-    [jimengVideoProfiles],
-  );
-  const selectedJimengProfile = localModel.provider === 'jimeng' ? profileByModel.get(localModel.model) : undefined;
+    ...VIDEO_MODEL_OPTIONS,
+  ], []);
 
   useEffect(() => {
-    const fallback = allVideoModelOptions.find((opt) => opt.provider === 'volcengine') || DEFAULT_VIDEO_MODEL;
     const nextModel =
-      allVideoModelOptions.find((opt) => opt.provider === modelProvider && opt.model === modelId) ||
-      (modelProvider === 'jimeng' && modelId
-        ? ({ provider: 'jimeng', model: modelId, label: modelId } as ModelOption)
-        : fallback);
-    if (nextModel.provider !== localModel.provider || nextModel.model !== localModel.model) {
+      allVideoModelOptions.find((opt) => opt.model === modelId && opt.provider === modelProvider) ||
+      allVideoModelOptions.find((opt) => opt.model === modelId) ||
+      DEFAULT_VIDEO_MODEL;
+    if (nextModel.model !== localModel.model || nextModel.provider !== localModel.provider) {
       setLocalModel(nextModel);
     }
   }, [allVideoModelOptions, localModel.model, localModel.provider, modelId, modelProvider]);
 
-  const allowedDurations = useMemo(() => selectedJimengProfile?.durations?.length
-    ? selectedJimengProfile.durations
-    : [...VIDEO_DURATION_OPTIONS], [selectedJimengProfile?.durations]);
-  const allowedQualities = useMemo(() => selectedJimengProfile?.resolutions?.length
-    ? selectedJimengProfile.resolutions
-    : [...VIDEO_QUALITY_OPTIONS], [selectedJimengProfile?.resolutions]);
-  const allowedRatios = useMemo(() => selectedJimengProfile?.ratios?.length
-    ? selectedJimengProfile.ratios.filter((ratioOption): ratioOption is VideoGenRatio => VIDEO_RATIO_OPTIONS.includes(ratioOption as VideoGenRatio))
-    : [...VIDEO_RATIO_OPTIONS], [selectedJimengProfile?.ratios]);
-  const allowedRefTypes: VideoReferenceType[] = useMemo(() =>
-    selectedJimengProfile?.referenceModes?.includes('omni')
-      ? ['first_last_frame', 'omni']
-      : ['first_last_frame'], [selectedJimengProfile?.referenceModes]);
+  const allowedDurations = [...VIDEO_DURATION_OPTIONS];
+  const allowedQualities = [...VIDEO_QUALITY_OPTIONS];
+  const allowedRatios = [...VIDEO_RATIO_OPTIONS];
+  const allowedRefTypes: VideoReferenceType[] = ['first_last_frame'];
 
   useEffect(() => {
-    if (!allowedDurations.includes(localDuration)) {
+    if (!allowedDurations.includes(localDuration as any)) {
       const next = allowedDurations[0];
       setLocalDuration(next);
       onDurationChange(next);
@@ -303,24 +265,29 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
 
             {/* Model */}
             <NodeDropdown
-              chipClassName="video-gen-chip"
+              chipClassName="video-gen-chip video-gen-chip-model"
               itemClassName="video-gen-model-item"
-              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
               value={localModel.model}
               label={localModel.label}
+              options={allVideoModelOptions.map(opt => ({
+                value: opt.model,
+                label: opt.label,
+                desc: opt.desc,
+                categoryId: opt.provider
+              }))}
               categories={MODEL_PROVIDER_CATEGORIES}
-              options={allVideoModelOptions.map(opt => ({ value: opt.model, label: opt.label, categoryId: opt.provider }))}
-              onChange={v => {
-                const found = allVideoModelOptions.find(o => o.model === v);
-                if (found) {
-                  setLocalModel(found);
-                  onModelChange?.(found);
+              onChange={val => {
+                const match = allVideoModelOptions.find(o => o.model === val);
+                if (match) {
+                  setLocalModel(match);
+                  onModelChange?.(match);
                 }
               }}
-              title="模型"
+              title="选择模型"
               isOpen={openMenu === 'model'}
               onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}
               onClose={() => setOpenMenu(null)}
+              wrapperClassName="video-gen-settings-trigger"
             />
 
             {/* Reference type — I2V only */}
@@ -465,9 +432,6 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
                 className="video-gen-duration-slider"
                 onClick={(e) => e.stopPropagation()}
               />
-              {localModel.provider === 'jimeng' && selectedJimengProfile && !selectedJimengProfile.capabilityKnown && (
-                <div className="video-gen-advanced-hint">能力数据缺失，已使用保守默认参数</div>
-              )}
             </div>
           )}
 

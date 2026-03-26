@@ -3,7 +3,7 @@ import type { ImageGenerateEvent } from '../../components/nodes/ImageGenNode';
 import type { VideoGenerateEvent } from '../../components/nodes/VideoGenNode';
 import type { TextGenerateEvent } from '../../components/nodes/TextGenNode';
 import { DEFAULT_TEXT_LLM_MODEL, getOrInitTextLLM } from '../../services/textllm';
-import { getVideoProvider } from '@/services/providers/registry';
+import { getImageProvider, getVideoProvider } from '@/services/providers/registry';
 import {
     computeSizeFromReference,
     IMAGE_GENERATE_SIZE_CONSTRAINTS,
@@ -46,6 +46,9 @@ export const useNodeGeneration = (
         }
 
         if (event.phase === 'success') {
+            const modelProvider = item.type === 'image-gen' ? item.modelProvider : undefined;
+            const imageProvider = getImageProvider(modelProvider);
+            
             const nextImageUrls = event.imageUrls && event.imageUrls.length > 0 ? event.imageUrls : [event.imageUrl];
             const resolvedBatchCount = Math.max(
                 1,
@@ -109,8 +112,8 @@ export const useNodeGeneration = (
             videoRatio: event.ratio,
             videoReferenceType: event.referenceType,
             // Persist the selected model so Run Group (nodeExecutors) also picks it up
-            modelProvider: event.modelOption.provider,
             modelId: event.modelOption.model,
+            modelProvider: event.modelOption.provider,
         });
 
         markGenerating();

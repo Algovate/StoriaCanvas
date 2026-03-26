@@ -15,14 +15,11 @@ export const CONFIG = {
             API_KEY: 'seedream_api_key',
         },
     },
-    JIMENG: {
-        PROXY_ENDPOINT: '/api/jimeng',
-        MODELS: {
-            IMAGE_DEFAULT: 'jimeng-4.5',
-            VIDEO_DEFAULT: 'jimeng-video-3.0',
+    // Surtoa API Configuration
+    SURTOA: {
+        DEFAULT_ENDPOINT: 'https://surtoaapi.zeabur.app',
+        STORAGE_KEYS: {
+            API_KEY: 'surtoa_api_key',
         },
-        // Optional static region header for jimeng-api requests.
-        // Keep empty to let the backend resolve region from token pool.
-        DEFAULT_REGION: '',
     },
 } as const;

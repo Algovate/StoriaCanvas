@@ -46,14 +46,18 @@ export class VolcengineImageProvider implements ImageProvider {
 export class VolcengineVideoProvider implements VideoProvider {
   async generateVideo(request: VideoGenerationRequest): Promise<VideoGenerationResult> {
     const service = getOrInitSeedance(request.model);
+    const seedanceRatio = (request.ratio === '3:2' ? '16:9' : 
+                          request.ratio === '2:3' ? '9:16' : 
+                          request.ratio) as any;
+
     const raw = await service.generateVideo({
       prompt: request.prompt,
       firstFrameUrl: request.firstFrameUrl,
       lastFrameUrl: request.lastFrameUrl,
       referenceImageUrls: request.referenceImageUrls,
       duration: request.duration ?? 5,
-      resolution: request.resolution ?? '720p',
-      ratio: request.ratio ?? '16:9',
+      resolution: (request.resolution || '720p') as any,
+      ratio: seedanceRatio ?? '16:9',
     });
     if (!raw.videoUrl) {
       throw new Error('Seedance returned empty video url');

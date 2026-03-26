@@ -11,7 +11,12 @@ export const CREATIVE_PROMPTS = [
 // Provider / Model types
 // ---------------------------------------------------------------------------
 
-/** Serializable reference to a specific model on a specific provider */
+export const MODEL_PROVIDER_CATEGORIES = [
+  { id: 'volcengine', label: '火山' },
+  { id: 'surtoa', label: 'Surtoa' },
+];
+
+/** Serializable reference to a specific model */
 export interface ModelRef {
   provider: ModelProvider;
   model: string;
@@ -29,13 +34,6 @@ export interface ModelOption extends ModelRef {
 
 export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
   { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
-  { provider: 'jimeng', model: 'jimeng-5.0', label: 'Jimeng 5.0', desc: 'CN/HK/JP/SG' },
-  { provider: 'jimeng', model: 'jimeng-4.6', label: 'Jimeng 4.6', desc: 'CN/HK/JP/SG' },
-  { provider: 'jimeng', model: 'jimeng-4.5', label: 'Jimeng 4.5' },
-  { provider: 'jimeng', model: 'jimeng-4.1', label: 'Jimeng 4.1' },
-  { provider: 'jimeng', model: 'jimeng-4.0', label: 'Jimeng 4.0' },
-  { provider: 'jimeng', model: 'jimeng-3.1', label: 'Jimeng 3.1', desc: 'CN only' },
-  { provider: 'jimeng', model: 'jimeng-3.0', label: 'Jimeng 3.0' },
 ];
 
 export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' };
@@ -46,19 +44,18 @@ export const DEFAULT_IMAGE_MODEL: ModelOption = { provider: 'volcengine', model:
 
 export const VIDEO_MODEL_OPTIONS: ModelOption[] = [
   { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' },
-  { provider: 'jimeng', model: 'jimeng-video-3.0', label: 'Jimeng Video 3.0' },
+  { provider: 'surtoa', model: 'normal', label: 'Surtoa Normal' },
+  { provider: 'surtoa', model: 'fun', label: 'Surtoa Fun' },
+  { provider: 'surtoa', model: 'spicy', label: 'Surtoa Spicy' },
 ];
 
-export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'volcengine', model: 'doubao-seedance-1-5-pro-251215', label: 'Seedance 1.5 Pro' };
+export const DEFAULT_VIDEO_MODEL: ModelOption = { provider: 'surtoa', model: 'normal', label: 'Surtoa Normal' };
 
-export type VideoGenQuality = '480p' | '720p' | '1080p';
-export type VideoGenRatio = '1:1' | '4:3' | '3:4' | '16:9' | '9:16' | '21:9';
+export type VideoGenQuality = '480p' | '720p';
+export type VideoGenRatio = '1:1' | '16:9' | '9:16' | '3:2' | '2:3';
 export type AspectFitAxis = 'auto' | 'x' | 'y';
 
-export const MODEL_PROVIDER_CATEGORIES = [
-  { id: 'volcengine', label: '火山' },
-  { id: 'jimeng', label: '即梦' },
-];
+// No longer needed
 
 export type BatchCount = 1 | 2 | 3 | 4;
 export type ImageSizeMode = 'auto-2k' | '1:1' | '9:16' | '16:9' | '3:4' | '4:3' | '3:2' | '2:3' | '5:4' | '4:5' | '21:9';
@@ -77,9 +74,9 @@ export const ASPECT_RATIOS = [
   { label: '21:9', value: '21:9' },
 ] as const;
 export const BATCH_COUNT_OPTIONS = [1, 2, 3, 4] as const;
-export const VIDEO_QUALITY_OPTIONS = ['480p', '720p', '1080p'] as const;
-export const VIDEO_DURATION_OPTIONS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
-export const VIDEO_RATIO_OPTIONS = ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'] as const;
+export const VIDEO_QUALITY_OPTIONS = ['480p', '720p'] as const;
+export const VIDEO_DURATION_OPTIONS = [6, 10, 15, 20, 25, 30] as const;
+export const VIDEO_RATIO_OPTIONS = ['3:2', '2:3', '16:9', '9:16', '1:1'] as const;
 
 // 这里的尺寸必须满足 >= 3,686,400 像素的要求 (约等于 1920x1920)
 export const IMAGE_SIZE_MAP: Record<ImageSizeMode, { width: number; height: number }> = {

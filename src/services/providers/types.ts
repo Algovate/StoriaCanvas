@@ -1,7 +1,7 @@
-export type ModelProvider = 'volcengine' | 'jimeng';
+export type ModelProvider = 'volcengine' | 'surtoa';
 
-export type VideoResolution = '480p' | '720p' | '1080p';
-export type VideoAspectRatio = '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '21:9' | 'adaptive';
+export type VideoResolution = '480p' | '720p' | (string & {});
+export type VideoAspectRatio = '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '21:9' | '3:2' | '2:3' | 'adaptive' | (string & {});
 
 export interface ImageGenerationRequest {
   prompt: string;

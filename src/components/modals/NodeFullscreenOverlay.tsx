@@ -193,9 +193,9 @@ export const NodeFullscreenOverlay: React.FC<NodeFullscreenOverlayProps> = ({
     if (!isVideoGen || !canGenerateVideo || isGeneratingVideo) return;
     const prompt = videoPromptDraft.trim();
     const selectedModelOption: ModelOption = {
-      provider: videoGenItem?.modelProvider || DEFAULT_VIDEO_MODEL.provider,
       model: videoGenItem?.modelId || DEFAULT_VIDEO_MODEL.model,
       label: videoGenItem?.modelId || DEFAULT_VIDEO_MODEL.label,
+      provider: videoGenItem?.modelProvider || DEFAULT_VIDEO_MODEL.provider,
     };
     onUpdateItem?.(item.id, {
       prompt,

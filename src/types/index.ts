@@ -1,4 +1,4 @@
-import type { ModelProvider } from '@/services/providers/types';
+// No longer needed
 
 export interface Point {
   x: number;
@@ -36,6 +36,8 @@ export type NodeType =
 export type LineStyle = 'solid' | 'dashed' | 'dotted' | 'bezier' | 'step';
 
 export type PortType = 'source' | 'target';
+import { ModelProvider } from '@/services/providers/types';
+
 export type GenerationStatus = 'idle' | 'generating' | 'completed' | 'error';
 export type VideoInputRole = 'input' | 'first_frame' | 'last_frame' | 'reference_image';
 export type StoryboardViewMode = 'default' | 'creative';
@@ -122,10 +124,9 @@ export interface ImageGenItem extends BaseCanvasItem {
   imageUrls?: string[];
   imageActiveIndex?: number;
   imageCollapsed?: boolean;
-  /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: ModelProvider;
   /** API model string as sent to the provider */
   modelId?: string;
+  modelProvider?: ModelProvider;
 }
 
 export interface VideoGenItem extends BaseCanvasItem {
@@ -137,8 +138,8 @@ export interface VideoGenItem extends BaseCanvasItem {
   duration?: number;
   url?: string;
   thumbnail?: string;
-  videoQuality?: '480p' | '720p' | '1080p';
-  videoRatio?: '1:1' | '4:3' | '3:4' | '16:9' | '9:16' | '21:9';
+  videoQuality?: '480p' | '720p';
+  videoRatio?: '1:1' | '16:9' | '9:16' | '3:2' | '2:3';
   videoReferenceType?: 'first_last_frame' | 'omni';
   videoFirstFrameUrl?: string; // input for video gen
   videoLastFrameUrl?: string;
@@ -146,10 +147,9 @@ export interface VideoGenItem extends BaseCanvasItem {
   inputImages?: Array<{ id: string; url: string }>; // unified image inputs
   inputVideoUrl?: string; // video-to-video
   inputAudioUrl?: string; // audio-reactive
-  /** Provider identifier – drives service routing in nodeExecutors */
-  modelProvider?: ModelProvider;
   /** API model string as sent to the provider */
   modelId?: string;
+  modelProvider?: ModelProvider;
 }
 
 export interface TextGenItem extends BaseCanvasItem {

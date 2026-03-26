@@ -3,19 +3,20 @@ import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComp
 import { applyLensComboPrompt, optimizeImagePrompt } from '@/lib/utils/promptOptimizer';
 import { GenerationStatus } from '../../types';
 import { getImageProvider } from '@/services/providers/registry';
-import type { ModelProvider } from '@/services/providers/types';
+// No longer needed
 import {
   BATCH_COUNT_OPTIONS,
   CREATIVE_PROMPTS,
   IMAGE_MODEL_OPTIONS,
   IMAGE_SIZE_MAP,
   ASPECT_RATIOS,
-  MODEL_PROVIDER_CATEGORIES,
   ModelOption,
   DEFAULT_IMAGE_MODEL,
   ImageSizeMode,
   BatchCount,
+  MODEL_PROVIDER_CATEGORIES,
 } from './nodePresets';
+import { ModelProvider } from '@/services/providers/types';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
 import './NodeDropdown.css';
@@ -56,9 +57,11 @@ interface ImageGenNodeProps {
     width?: number;
     height?: number;
     imageAspectLockAxis?: AspectFitAxis;
-    modelProvider?: ModelProvider;
     modelId?: string;
+    modelProvider?: ModelProvider;
   }) => void;
+  modelId?: string;
+  modelProvider?: ModelProvider;
   onOpenSettings?: () => void;
   onSplitToDisplay?: () => void;
 }
@@ -77,6 +80,8 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   isCollapsed = true,
   imageAspectLockAxis = 'auto',
   inputImages,
+  modelId = DEFAULT_IMAGE_MODEL.model,
+  modelProvider = DEFAULT_IMAGE_MODEL.provider,
   onPromptChange,
   onGenerate,
   onImageUpdate,
@@ -106,13 +111,15 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
   }, [batchCount]);
 
   useEffect(() => {
-    // Jimeng image generation is fixed to 4 outputs in current integration.
-    if (selectedModel.provider !== 'jimeng') return;
-    if (localBatchCount !== 4) {
-      setLocalBatchCount(4);
-      onImageUpdate?.({ imageBatchCount: 4 });
+    const nextModel =
+      IMAGE_MODEL_OPTIONS.find((opt) => opt.model === modelId && opt.provider === modelProvider) ||
+      IMAGE_MODEL_OPTIONS.find((opt) => opt.model === modelId) ||
+      DEFAULT_IMAGE_MODEL;
+    if (nextModel.model !== selectedModel.model || nextModel.provider !== selectedModel.provider) {
+      setSelectedModel(nextModel);
     }
-  }, [selectedModel.provider, localBatchCount, onImageUpdate]);
+  }, [modelId, modelProvider, selectedModel.model, selectedModel.provider]);
+
 
   useEffect(() => {
     if (!openMenu) return;
@@ -239,7 +246,7 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
     }, 450);
 
     try {
-      const provider = getImageProvider(selectedModel.provider);
+      const provider = getImageProvider();
 
       // 解析图片尺寸
       const { width, height } = IMAGE_SIZE_MAP[sizeMode];
@@ -419,21 +426,25 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
           <div className="image-gen-controls-row" ref={controlsRef}>
             {/* Model */}
             <NodeDropdown
-              chipClassName="image-gen-chip"
+              chipClassName="image-gen-chip image-gen-chip-model"
               itemClassName="image-gen-model-item"
-              icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 2.5 4.5 4.1 4.5 6C4.5 8.2 6.2 9.2 8 11.5C9.8 9.2 11.5 8.2 11.5 6C11.5 4.1 9.9 2.5 8 2.5Z" stroke="currentColor" strokeWidth="1.3" /></svg>}
               value={selectedModel.model}
               label={selectedModel.label}
+              options={IMAGE_MODEL_OPTIONS.map(opt => ({
+                value: opt.model,
+                label: opt.label,
+                desc: opt.desc,
+                categoryId: opt.provider
+              }))}
               categories={MODEL_PROVIDER_CATEGORIES}
-              options={IMAGE_MODEL_OPTIONS.map(opt => ({ value: opt.model, label: opt.label, categoryId: opt.provider }))}
-              onChange={v => {
-                const found = IMAGE_MODEL_OPTIONS.find(o => o.model === v);
-                if (found) {
-                  setSelectedModel(found);
-                  onImageUpdate?.({ modelProvider: found.provider, modelId: found.model });
+              onChange={val => {
+                const opt = IMAGE_MODEL_OPTIONS.find(o => o.model === val);
+                if (opt) {
+                  setSelectedModel(opt);
+                  onImageUpdate?.({ modelId: opt.model, modelProvider: opt.provider });
                 }
               }}
-              title="模型"
+              title="选择模型"
               isOpen={openMenu === 'model'}
               onToggle={() => setOpenMenu(openMenu === 'model' ? null : 'model')}
               onClose={() => setOpenMenu(null)}
@@ -499,17 +510,15 @@ export const ImageGenNode: React.FC<ImageGenNodeProps> = ({
               chipClassName="image-gen-chip image-gen-chip-count"
               itemClassName="image-gen-model-item"
               value={localBatchCount}
-              label={selectedModel.provider === 'jimeng' ? '4x' : `${localBatchCount}x`}
+              label={`${localBatchCount}x`}
               options={BATCH_COUNT_OPTIONS.map(v => ({ value: v, label: `${v}x` }))}
               onChange={v => {
-                if (selectedModel.provider === 'jimeng') return;
                 setLocalBatchCount(Number(v) as BatchCount);
                 onImageUpdate?.({ imageBatchCount: Number(v) as BatchCount });
               }}
               title="批量数量"
               isOpen={openMenu === 'batch'}
               onToggle={() => {
-                if (selectedModel.provider === 'jimeng') return;
                 setOpenMenu(openMenu === 'batch' ? null : 'batch');
               }}
               onClose={() => setOpenMenu(null)}
