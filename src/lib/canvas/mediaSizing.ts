@@ -19,31 +19,31 @@ interface SizeConstraints {
 }
 
 export const IMAGE_UPLOAD_SIZE_CONSTRAINTS: SizeConstraints = {
-  minLong: 220,
-  maxLong: 900,
-  minWidth: 180,
-  minHeight: 120,
+  minLong: 160,
+  maxLong: 320,
+  minWidth: 120,
+  minHeight: 80,
 };
 
 export const VIDEO_UPLOAD_SIZE_CONSTRAINTS: SizeConstraints = {
-  minLong: 240,
-  maxLong: 900,
-  minWidth: 220,
-  minHeight: 140,
+  minLong: 160,
+  maxLong: 320,
+  minWidth: 120,
+  minHeight: 80,
 };
 
 export const IMAGE_GENERATE_SIZE_CONSTRAINTS: SizeConstraints = {
-  minLong: 260,
-  maxLong: 920,
-  minWidth: 220,
-  minHeight: 160,
+  minLong: 160,
+  maxLong: 320,
+  minWidth: 120,
+  minHeight: 80,
 };
 
 export const VIDEO_GENERATE_SIZE_CONSTRAINTS: SizeConstraints = {
-  minLong: 260,
-  maxLong: 920,
-  minWidth: 220,
-  minHeight: 160,
+  minLong: 160,
+  maxLong: 320,
+  minWidth: 120,
+  minHeight: 80,
 };
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));

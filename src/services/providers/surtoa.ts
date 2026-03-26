@@ -12,9 +12,14 @@ export class SurtoaVideoProvider implements VideoProvider {
     const service = new SurtoaService(apiKey || '');
     
     // Start task
+    const imageUrls: string[] = [];
+    if (request.firstFrameUrl) imageUrls.push(request.firstFrameUrl);
+    if (request.referenceImageUrls) imageUrls.push(...request.referenceImageUrls);
+
+    // Start task
     const taskId = await service.startVideoTask({
       prompt: request.prompt,
-      imageUrls: request.referenceImageUrls || (request.firstFrameUrl ? [request.firstFrameUrl] : []),
+      imageUrls: imageUrls,
       aspectRatio: request.ratio,
       videoLength: request.duration,
       resolutionName: request.resolution,

@@ -16,17 +16,17 @@ export const getDefaultNodeSize = (type: NodeType): { width: number; height: num
     case 'video-editor':
       return { width: 320, height: 300 };
     case 'audio-display':
-      return { width: 320, height: 180 };
+      return { width: 320, height: 160 };
     case 'storyboard':
-      return { width: 980, height: 560 };
+      return { width: 840, height: 480 };
     case 'video':
       return { width: 320, height: 180 };
     case 'table':
-      return { width: 320, height: 220 };
+      return { width: 320, height: 200 };
     case 'character':
-      return { width: 340, height: 480 }; // Vertical poster ratio
+      return { width: 300, height: 420 }; // Vertical poster ratio, slightly smaller
     case 'scene':
-      return { width: 480, height: 320 }; // Landscape aspect ratio for scenes
+      return { width: 420, height: 280 }; // Landscape aspect ratio for scenes
     default:
       return { width: 200, height: 150 };
   }

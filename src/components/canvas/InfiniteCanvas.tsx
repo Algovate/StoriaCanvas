@@ -1,5 +1,6 @@
 import React, { useRef, useState, useCallback, useMemo, useEffect } from 'react';
 import { useInfiniteCanvas } from '@/hooks/canvas/useInfiniteCanvas';
+import { useCanvasSync } from '@/hooks/canvas/useCanvasSync';
 import { useCanvasHistory } from '@/hooks/canvas/useCanvasHistory';
 import { DropPortMeta, useConnectionInteractions } from '@/hooks/interactions/useConnectionInteractions';
 import { useSelectionBox } from '@/hooks/interactions/useSelectionBox';
@@ -287,179 +288,6 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
     setConnections(newConnections);
     onConnectionsChange?.(newConnections);
   }, [onConnectionsChange]);
-
-  // 根据当前连线实时同步生成节点输入，避免断线后残留“已连接”状态
-
-  // ...
-
-  // 根据当前连线实时同步生成节点输入，避免断线后残留“已连接”状态
-  useEffect(() => {
-    setItems(prev => {
-      const sourceMediaById = new Map<string, string>();
-      const sourceTextById = new Map<string, string>();
-      prev.forEach(item => {
-        const media = getItemUrl(item) || getItemThumbnail(item);
-        if (media) sourceMediaById.set(item.id, media);
-        const textSeed = getItemContent(item) || getItemPrompt(item);
-        if (textSeed) sourceTextById.set(item.id, textSeed);
-      });
-
-      let changed = false;
-      const next = prev.map(item => {
-        if (item.type !== 'image-gen' && item.type !== 'video-gen' && item.type !== 'text-gen') return item;
-
-        const inbound = connections.filter(conn => conn.targetId === item.id);
-
-
-        if (item.type === 'image-gen') {
-          // Accumulate all connected images
-          const imageRefs: string[] = [];
-
-          inbound.forEach(conn => {
-            const media = sourceMediaById.get(conn.sourceId);
-            if (!media) return;
-            // image-gen currently only has 'input' port for source images
-            if (!conn.targetPort || conn.targetPort === 'input') {
-              imageRefs.push(media);
-            }
-          });
-
-          const uniqueRefs = Array.from(new Set(imageRefs));
-          const prevRefs = item.inputImages?.map(img => img.url) || [];
-
-          // Check if changed
-          const refsChanged =
-            prevRefs.length !== uniqueRefs.length ||
-            !prevRefs.every((url, idx) => url === uniqueRefs[idx]);
-
-          // Also check text seed for prompt mapping
-          const refConn = inbound.find(conn => !conn.targetPort || conn.targetPort === 'input');
-          const seed = refConn ? sourceTextById.get(refConn.sourceId) : undefined;
-
-          const firstImage = uniqueRefs[0];
-          const prevPrimaryImage = prevRefs[0];
-
-          if (!refsChanged && (prevPrimaryImage === firstImage) && (item.prompt === seed || !seed)) {
-            return item;
-          }
-
-          changed = true;
-          return {
-            ...item,
-            inputImages: uniqueRefs.map((url, index) => ({ id: `img-${index}`, url })),
-            ...(seed ? { prompt: seed } : {}),
-            sourceId: refConn?.sourceId, // Keep tracking primary source ID if needed
-          };
-        }
-
-        if (item.type === 'text-gen') {
-          // Accumulate inputs
-          const inboundConns = connections.filter(c => c.targetId === item.id);
-          let nextPrompt: string | undefined = undefined;
-
-
-          let nextInputVideoUrl: string | undefined;
-          const nextInputImages: string[] = [];
-
-
-
-          inboundConns.forEach(conn => {
-            const sid = conn.sourceId;
-            // Sync prompt from first available source
-            // Priority: direct text connection > first connection
-            const textRaw = sourceTextById.get(sid);
-            if (textRaw && !nextPrompt) {
-              nextPrompt = textRaw;
-            }
-
-            const media = sourceMediaById.get(sid);
-            if (media) {
-              // Check if video
-              // We need to know source type, but we only have map of IDs.
-              // Let's find source item from prev.
-              const sourceItem = prev.find(i => i.id === sid);
-              const isVideo = sourceItem && (sourceItem.type.startsWith('video') || sourceItem.type === 'video');
-
-
-
-              if (isVideo) {
-                if (!nextInputVideoUrl) nextInputVideoUrl = media;
-              } else {
-                nextInputImages.push(media);
-              }
-            }
-          });
-
-          // If no prompt found from connections, keep existing if it matches a disconnected source? 
-          // Current logic: item.prompt === seed. 
-          // Let's preserve existing logic: if prompt matches one of sources, keep it? 
-          // Actually, let's just use what we found. If undefined, we might clear it if it was synced.
-          // But user might have edited it. 
-          // The old logic: `const seed = refConn ? ...`. `const samePrompt = (item.prompt || undefined) === seed`.
-          // If user edited prompt, `item.prompt` != `seed`, so we might NOT overlap it?
-          // Wait, `samePrompt` check:
-          // if (samePrompt && sameSource) return item;
-          // output: prompt: seed
-          // This implies it *always* overwrites prompt with seed if they differ? 
-          // No, only if `samePrompt` is false, it returns `prompt: seed`.
-          // So it ALWAYS overrides user input? That sounds annoying. 
-          // But `text-gen` usually takes prompt from input.
-          // Let's stick to syncing media primarily.
-
-          // Re-evaluate prompt logic to match existing single-source logic but support media.
-          // Fallback to primary connection for prompt.
-          const refConn = inboundConns.find(conn => !conn.targetPort || conn.targetPort === 'input');
-          const seed = refConn ? sourceTextById.get(refConn.sourceId) : undefined;
-          const primarySourceId = refConn ? refConn.sourceId : undefined;
-
-          // Media update check
-          const vidChanged = item.inputVideoUrl !== nextInputVideoUrl;
-
-          const prevImages = item.inputImages?.map(i => i.url) || [];
-          const uniqueImages = Array.from(new Set(nextInputImages));
-          const listChanged = prevImages.length !== uniqueImages.length || !prevImages.every((u, i) => u === uniqueImages[i]);
-
-          const promptChanged = item.prompt !== seed; // If we enforce sync
-
-          // If nothing changed, return item
-          // Note: we only override prompt if it matches seed logic (or strictly syncing).
-          // The previous code: `return { ...item, prompt: seed }`. It ENFORCES sync.
-
-          // To be safe and consistent with previous behavior:
-          if (!vidChanged && !listChanged && !promptChanged && item.sourceId === primarySourceId) {
-            return item;
-          }
-
-          changed = true;
-          return {
-            ...item,
-            sourceId: primarySourceId,
-            prompt: seed, // Enforcing sync as per original logic
-            inputVideoUrl: nextInputVideoUrl,
-            inputImages: uniqueImages.map((url, i) => ({ id: `img-${i}`, url })),
-          };
-        }
-
-        // video-gen: Mixed inputs (Image, Video, Audio)
-        const inputs = extractVideoGenInputs(inbound, prev, sourceMediaById);
-
-        // Check for text prompt sync
-        const refConn = inbound.find(conn => !conn.targetPort || conn.targetPort === 'input');
-        const seedText = refConn ? sourceTextById.get(refConn.sourceId) : undefined;
-
-        if (!shouldUpdateVideoGen(item, inputs, seedText)) {
-          return item;
-        }
-
-        changed = true;
-        return buildUpdatedVideoGen(item, inputs, seedText);
-
-      });
-
-      return changed ? next : prev;
-    });
-  }, [connections]);
-
   const {
     historyStats,
     cloneSnapshot,
@@ -477,6 +305,9 @@ export const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
     onConnectionsChange,
     onAfterRestore: () => setSelectedConnectionId(null),
   });
+
+  // Sync generation node inputs based on connections
+  useCanvasSync({ items, setItems, connections });
 
 
 

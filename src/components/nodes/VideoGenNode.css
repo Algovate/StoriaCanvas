@@ -389,3 +389,13 @@
   background: rgba(34, 197, 94, 0.12);
   color: #86efac;
 }
+
+.video-gen-ref-hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 12px;
+  margin-bottom: 2px;
+  padding: 0 4px;
+  text-align: left;
+  font-weight: 500;
+}

@@ -2,9 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './VideoGenNode.css';
 import { useFloatingComposerPlacement } from '@/hooks/generation/useFloatingComposerPlacement';
 import { ReferenceImageList } from './ReferenceImageList';
+import { ReferenceMentionMenu } from './ReferenceMentionMenu';
+import './VideoGenNode.css';
+import './ReferenceMentionMenu.css';
 import { CREATIVE_PROMPTS, VIDEO_DURATION_OPTIONS, VIDEO_MODEL_OPTIONS, VIDEO_QUALITY_OPTIONS, VIDEO_RATIO_OPTIONS, VideoGenQuality, VideoGenRatio, ModelOption, DEFAULT_VIDEO_MODEL, MODEL_PROVIDER_CATEGORIES } from './nodePresets';
 import { ModelProvider } from '@/services/providers/types';
 import { optimizeVideoPrompt } from '@/lib/utils/promptOptimizer';
+import { getCaretCoordinates } from '@/lib/utils/caretCoordinates';
+import { useReferenceMention } from '@/hooks/nodes/useReferenceMention';
 import { GenerationProgressOverlay } from './GenerationProgressOverlay';
 import { NodeDropdown } from './NodeDropdown';
 import './NodeDropdown.css';
@@ -157,6 +162,27 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
     }
   }, [allowedRefTypes, localRefType, onReferenceTypeChange]);
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const {
+    mentionMenu,
+    mentionItems,
+    handleSelectMention,
+    onKeyDown: handlePromptKeyDown,
+    onChange: handlePromptChangeInternal,
+    setMentionMenu,
+  } = useReferenceMention({
+    prompt: localPrompt,
+    setPrompt: (p) => {
+      setLocalPrompt(p);
+      onPromptChange?.(p);
+    },
+    textareaRef,
+    inputImages,
+    inputVideoUrl,
+    inputAudioUrl,
+  });
+
   const { placement: composerPlacement, nodeRef, composerRef } = useFloatingComposerPlacement({
     isActive: showComposer,
     deps: [showAdvanced, localPrompt, isGenerating, localDuration],
@@ -187,6 +213,10 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
     } finally {
       setIsOptimizingPrompt(false);
     }
+  };
+
+  const handleReferenceItemClick = (index: number) => {
+    handleSelectMention(index);
   };
 
   const preventNativeDrag = (e: React.DragEvent<HTMLElement>) => {
@@ -230,12 +260,16 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
 
           <div className="video-gen-prompt-wrap">
             <textarea
+              ref={textareaRef}
               className="video-gen-prompt"
               placeholder={isImageToVideo ? '描述你希望图片如何动起来...' : '描述你想要生成的视频场景...'}
               value={localPrompt}
-              onChange={(e) => setLocalPrompt(e.target.value)}
-              onBlur={() => onPromptChange(localPrompt)}
-              onClick={(e) => e.stopPropagation()}
+              onChange={handlePromptChangeInternal}
+              onKeyDown={handlePromptKeyDown}
+              onBlur={() => {
+                // Delay closing to allow clicking menu
+                setTimeout(() => setMentionMenu(prev => ({ ...prev, open: false })), 200);
+              }}
             />
             <button
               className={`video-gen-prompt-opt-btn ${isOptimizingPrompt ? 'loading' : ''}`}
@@ -399,12 +433,24 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
           </div>
 
           {/* Reference Image Preview */}
+          <div className="video-gen-ref-hint">点击素材插入提示词 (@图1...)</div>
           <ReferenceImageList
             inputImages={inputImages}
             inputVideoUrl={inputVideoUrl}
             inputAudioUrl={inputAudioUrl}
             onDragStart={preventNativeDrag}
+            onItemClick={handleReferenceItemClick}
           />
+
+          {mentionMenu.open && (
+            <ReferenceMentionMenu
+              items={mentionItems}
+              selectedIndex={mentionMenu.selectedIndex}
+              position={mentionMenu.position}
+              onSelect={handleSelectMention}
+              onClose={() => setMentionMenu(prev => ({ ...prev, open: false }))}
+            />
+          )}
 
           <button className="video-gen-advanced-toggle" onClick={() => setShowAdvanced(v => !v)}>
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
