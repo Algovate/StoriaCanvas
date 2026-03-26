@@ -44,6 +44,8 @@ export function useInputTriggers({
   const onChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     const selectionStart = e.target.selectionStart;
+    
+    setPrompt(value);
 
     // Detect new trigger
     const lastChar = value.substring(selectionStart - 1, selectionStart);
@@ -85,7 +87,7 @@ export function useInputTriggers({
         }
       }
     }
-  }, [triggerState.type, triggerState.startIndex, closeTrigger]);
+  }, [triggerState.type, triggerState.startIndex, closeTrigger, setPrompt]);
 
   const applySelection = useCallback((text: string, executeAction?: () => void) => {
     const selectionStart = textareaRef.current?.selectionStart || (triggerState.startIndex + 1);

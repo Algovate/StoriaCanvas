@@ -273,9 +273,10 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
       {showComposer && (
         <div
           ref={composerRef}
-          className={`video-gen-composer video-gen-composer-floating ${composerPlacement === 'above' ? 'above' : 'below'}`}
+          className={`video-gen-composer video-gen-composer-floating ${composerPlacement === 'above' ? 'above' : 'below'} nodrag`}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
         >
           <div className="video-gen-toolbar-row">
             {/* Toolbar reserved for future actions */}
@@ -284,11 +285,18 @@ export const VideoGenNode: React.FC<VideoGenNodeProps> = ({
           <div className="video-gen-prompt-wrap">
             <textarea
               ref={textareaRef}
-              className="video-gen-prompt"
+              className="video-gen-prompt nodrag nowheel"
               placeholder={isImageToVideo ? '描述你希望图片如何动起来...' : '描述你想要生成的视频场景...'}
               value={localPrompt}
               onChange={handlePromptChangeInternal}
-              onKeyDown={handlePromptKeyDown}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Backspace' || e.key === 'Delete') {
+                  // explicitly stop native event string too, just in case React Flow is listening
+                  e.nativeEvent.stopImmediatePropagation();
+                }
+                handlePromptKeyDown(e);
+              }}
               onBlur={() => {
                 // Delay closing to allow clicking menu
                 setTimeout(closeTrigger, 200);
